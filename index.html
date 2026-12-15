@@ -1187,7 +1187,7 @@ body{background:radial-gradient(ellipse at 82% -7%,#19394d 0,transparent 38%),ra
     <div class="toolbar" style="margin-top:18px"><button type="button" class="primary" id="importShared">Guardar una copia editable en mi cuenta</button><button type="button" class="secondary" id="dismissShared">Solo visualizar</button></div>
   </div>
 </div>
-<script src="./access-console.js?v=20261111"></script><script src="./account-settings.js?v=20261113"></script>
+<script src="./access-console.js?v=20261214-affiliations"></script><script src="./account-settings.js?v=20261113"></script>
 <script src="./trial-extensions.js?v=20261112"></script>
 <script src="./independent-clients.js?v=20261112"></script>
 <script src="./cloud-workspace.js?v=20261114-recovery"></script>
@@ -1197,6 +1197,7 @@ body{background:radial-gradient(ellipse at 82% -7%,#19394d 0,transparent 38%),ra
 <script src="./own-published-reports.js?v=20261114-edit"></script>
 <script src="./company-local-storage.js?v=20261117-v3"></script>
 <script src="./real-archives.js?v=20261117-v3"></script>
+<script src="./affiliation-admin.js?v=20261214"></script>
 <script src="./contractors.js?v=20261214-enrollment"></script>
 <script src="./work-documents.js?v=20261214-edit"></script>
 <script src="./vendor/jspdf.umd.min.js" defer></script>
@@ -1302,7 +1303,7 @@ async function validateSession(){
 function logout(){
   const token=session?.access_token;
   personalSync.stop();
-  session=null;activeUser=null;db={cases:[],settings:{companyName:'',logo:''}};selected=null;KEY='acr-v12-locked';corporateCtx=null;window.ACRAccessConsole?.reset();window.ACRLocalStorage?.reset();window.ACRRealArchives?.reset();window.ACRWorkDocuments?.reset();window.ACRContractors?.reset();
+  session=null;activeUser=null;db={cases:[],settings:{companyName:'',logo:''}};selected=null;KEY='acr-v12-locked';corporateCtx=null;window.ACRAccessConsole?.reset();window.ACRLocalStorage?.reset();window.ACRRealArchives?.reset();window.ACRWorkDocuments?.reset();window.ACRContractors?.reset();window.ACRAffiliationAdmin?.reset();
   accountSettings.reset();localStorage.removeItem(SESSION_KEY);showAuth();
   if(token)requestAuth('logout',{},token).catch(()=>{});
 }
@@ -3458,39 +3459,9 @@ async function loadCorporateOverview(){
   $('#orgCompliance').textContent=metric.rate.toLocaleString('es-CL',{maximumFractionDigits:1})+'%';
   const platformAdmin=!!corporateCtx.platform;
   const companyAdmin=currentCorporateMembership()?.status==='approved'&&currentCorporateMembership()?.role==='admin';
-  const admins=members.filter(m=>m.requested_role==='admin'||m.role==='admin');
-  const users=members.filter(m=>m.requested_role!=='admin'&&m.role!=='admin');
-  const tableRows=arr=>arr.map(m=>{
-   const isAdminAccount=m.role==='admin'||m.requested_role==='admin';
-   const manageable=isAdminAccount?platformAdmin:(companyAdmin||platformAdmin);
-   let controls;
-   if(!manageable){
-    controls='<span class="small">'+(isAdminAccount?'Solo administrador general':'Solo administrador de esta compañía')+'</span>';
-   }else{
-    controls='<div class="toolbar"><select data-org-member-status="'+esc(m.id)+'" aria-label="Estado de afiliación">'+
-      '<option value="pending"'+(m.status==='pending'?' selected':'')+'>Pendiente</option>'+
-      '<option value="approved"'+(m.status==='approved'?' selected':'')+'>Aprobado</option>'+
-      '<option value="rejected"'+(m.status==='rejected'?' selected':'')+'>Rechazado</option></select>'+
-      (platformAdmin?'<select data-org-member-role="'+esc(m.id)+'" aria-label="Rol de usuario">'+
-       '<option value="member"'+(m.role==='member'?' selected':'')+'>Usuario</option>'+
-       '<option value="admin"'+(m.role==='admin'?' selected':'')+'>Administrador</option></select>':'')+
-      (m.status==='approved'&&m.user_id!==activeUser.id?
-       '<button type="button" class="secondary org-unlink-button" data-org-unlink="'+esc(m.id)+'" aria-label="Desvincular a '+esc(m.display_name||m.email||'usuario')+' de la compañía">Desvincular</button>':'')+
-     '</div>';
-   }
-   return '<tr><td>'+esc(m.display_name||'Usuario')+'</td><td>'+esc(m.email||'')+'</td>'+
-    '<td>'+esc(m.status)+'</td><td>'+esc(m.role==='admin'?'Administrador de empresa':'Usuario')+
-    '<div class="small">Solicita: '+esc(m.requested_role==='admin'?'Administrador':'Usuario')+'</div></td>'+
-    '<td>'+cases.filter(c=>c.owner_id===m.user_id).length+'</td><td>'+controls+'</td></tr>';
-  }).join('');
-  $('#orgUsersTable').innerHTML=
-   '<tr><td colspan="6"><strong>ADMINISTRADORES DE LA COMPAÑÍA</strong> · Solo el administrador general de ACR Integrity puede autorizar estos accesos.</td></tr>'+
-   (admins.length?tableRows(admins):'<tr><td colspan="6" class="small">Sin administradores ni solicitudes de administración.</td></tr>')+
-   '<tr><td colspan="6"><strong>USUARIOS DE LA COMPAÑÍA</strong> · El administrador de esta compañía aprueba o rechaza sus solicitudes.</td></tr>'+
-   (users.length?tableRows(users):'<tr><td colspan="6" class="small">Sin usuarios registrados.</td></tr>');
-  $$('[data-org-member-status]').forEach(el=>el.onchange=()=>changeCorporateMembership(el.dataset.orgMemberStatus,{status:el.value}));
-  $$('[data-org-member-role]').forEach(el=>el.onchange=()=>changeCorporateMembership(el.dataset.orgMemberRole,{role:el.value}));
-  $$('[data-org-unlink]').forEach(el=>el.onclick=()=>void unlinkCorporateMembership(el.dataset.orgUnlink,el));
+  const affiliationUser=activeUser.id;
+  await window.ACRAffiliationAdmin.render({orgId,companyName:corporateCtx.organizations.find(o=>o.id===orgId)?.name||'Compañía',members,cases,platform:platformAdmin,userId:affiliationUser,request:corporateApi,isCurrent:()=>orgId===corporateSelection()&&activeUser?.id===affiliationUser&&corporateIsAdmin(),changeStatus:(id,status)=>changeCorporateMembership(id,{status}),reload:async()=>{await loadOrganizations();if(page==='administracion')await loadCorporateOverview();window.ACRAccessConsole?.refresh();}});
+  if(initialId!==corporateSelection()||!corporateIsAdmin()||activeUser?.id!==affiliationUser)return;
   $('#orgCasesTable').innerHTML=cases.length?cases.map((c,i)=>{
    const member=members.find(m=>m.user_id===c.owner_id);
    const count=(c.payload?.actions||[]).filter(a=>String(a?.description||'').trim()).length;
@@ -4677,6 +4648,7 @@ document.getElementById('logoutButton').addEventListener('click',()=>window.acrO
 drawList();})();
 
 </script><script src="./login-motion.js?v=20261113"></script></body></html>
+
 
 
 

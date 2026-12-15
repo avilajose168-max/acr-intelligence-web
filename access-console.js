@@ -5,7 +5,7 @@
  const states={pending:'Pendiente',approved:'Aprobado',rejected:'Rechazado'};
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const date=value=>value?new Date(value).toLocaleString('es-CL',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}):'Sin ingreso registrado';
- function state(value){return value?[roles[value.role]||value.role,states[value.status]||value.status,value.requested_role==='admin'?'Solicita administración':''].filter(Boolean).join(' · '):'—'}
+ function state(value){return value?[roles[value.role]||value.role,states[value.status]||value.status,value.requested_role==='admin'?'Solicita administración':'',value.affiliation_type==='direct'?'Personal directo':value.affiliation_type==='contractor'?'Subcontratista: '+(value.contractor||'Sin nombre'):'',value.contractor_role==='admin'?'Administrador de subcontratista':value.contractor_role==='member'?'Usuario de subcontratista':''].filter(Boolean).join(' · '):'—'}
  let config=null,api=null,panel=null,kind='users',offset=0,total=0,request=0,fingerprint='';
  const find=id=>panel.querySelector('#'+id);
  function mount(){
@@ -67,19 +67,22 @@
    if(ticket!==request||requestedKind!==kind||!config.allowed)return;
    if(!data||!Array.isArray(data.rows))throw Error('La respuesta de registros no es válida.');
    total=Number(data.total)||0;
-   find('accessHead').innerHTML=kind==='users'?'<tr><th>Usuario / correo</th><th>Registro de cuenta</th><th>Último ingreso</th><th>Compañía, rol y afiliación</th></tr>':'<tr><th>Fecha y hora</th><th>Movimiento / compañía</th><th>Usuario afectado</th><th>Realizado por</th><th>Antes</th><th>Después</th></tr>';
-   find('accessBody').innerHTML=data.rows.map(row=>kind==='users'?userRow(row):eventRow(row)).join('')||`<tr><td colspan="${kind==='users'?4:6}">No hay registros para estos filtros.</td></tr>`;
+   find('accessHead').innerHTML=kind==='users'?'<tr><th>Usuario / correo</th><th>Registro de cuenta</th><th>Último ingreso</th><th>Compañía mandante</th><th>Vinculación</th><th>Subcontratista</th><th>Rol y estado</th></tr>':'<tr><th>Fecha y hora</th><th>Movimiento / compañía</th><th>Usuario afectado</th><th>Realizado por</th><th>Antes</th><th>Después</th></tr>';
+   find('accessBody').innerHTML=data.rows.map(row=>kind==='users'?userRow(row):eventRow(row)).join('')||`<tr><td colspan="${kind==='users'?7:6}">No hay registros para estos filtros.</td></tr>`;
    find('accessStatus').textContent=total+' registro(s) encontrados.';
    find('accessPage').textContent=total?`${offset+1}–${Math.min(offset+50,total)} de ${total}`:'0 registros';
    find('accessPrevious').disabled=offset===0;find('accessNext').disabled=offset+50>=total;
   }catch(error){if(ticket!==request)return;find('accessStatus').textContent='No se pudieron cargar los registros: '+error.message;find('accessPage').textContent='';}
  }
- function userRow(row){
-  const memberships=(row.memberships||[]).map(m=>`<div><strong>${escape(m.company)}</strong> · ${escape(roles[m.role]||m.role)} · ${escape(states[m.status]||m.status)}<br><span class="help">Solicitud: ${escape(date(m.affiliated_at))}${m.approved_at?' · Aprobación: '+escape(date(m.approved_at)):''}</span></div>`).join('');
-  return `<tr><td><strong>${escape(row.name||row.email)}</strong><br>${escape(row.email)}<br><span class="help">${row.platform_admin?'Administrador general · ':''}${row.confirmed?'Correo confirmado':'Correo pendiente de confirmar'}</span></td><td>${escape(date(row.registered_at))}</td><td>${escape(date(row.last_sign_in_at))}</td><td>${memberships||'Sin afiliación a una compañía'}</td></tr>`;
+ function userRow(row){const list=row.memberships||[],pending=m=>m.contractor_request?.status==='pending',kind=m=>m.contractor_id||pending(m)?'Subcontratista':'Personal directo de la mandante';
+  const company=list.map(m=>'<div><strong>'+escape(m.company)+'</strong></div>').join(''),affiliation=list.map(m=>'<div>'+kind(m)+'</div>').join('');
+  const contractor=list.map(m=>'<div>'+escape(m.contractor||(!m.contractor_id&&pending(m)?m.contractor_request.contractor:'—'))+(m.contractor_id&&pending(m)?'<br><span class="help">Solicita cambio a '+escape(m.contractor_request.contractor)+'</span>':'')+'</div>').join('');
+  const role=list.map(m=>{const actual=m.contractor_id?(m.contractor_role==='admin'?'Administrador de ':'Usuario / supervisor de ')+m.contractor:(m.role==='admin'?'Administrador de ':'Usuario / supervisor de ')+m.company;return '<div>'+escape(actual)+(m.contractor_id&&m.role==='admin'?'<br>'+escape('También administrador de '+m.company):'')+' · '+escape(states[m.status]||m.status)+(pending(m)?'<br><span class="help">Solicita: '+escape((m.contractor_request.requested_role==='admin'?'Administrador de ':'Usuario / supervisor de ')+m.contractor_request.contractor)+' · Pendiente</span>':'')+'<br><span class="help">Solicitud: '+escape(date(m.affiliated_at))+(m.approved_at?' · Aprobación: '+escape(date(m.approved_at)):'')+'</span></div>';}).join('');
+  return '<tr><td><strong>'+escape(row.name||row.email)+'</strong><br>'+escape(row.email)+'<br><span class="help">'+(row.platform_admin?'Administrador general · ':'')+(row.confirmed?'Correo confirmado':'Correo pendiente de confirmar')+'</span></td><td>'+escape(date(row.registered_at))+'</td><td>'+escape(date(row.last_sign_in_at))+'</td><td>'+(company||'Sin afiliación a una compañía')+'</td><td>'+(affiliation||'—')+'</td><td>'+(contractor||'—')+'</td><td>'+(role||'—')+'</td></tr>';
  }
  function eventRow(row){return `<tr><td>${escape(date(row.occurred_at))}</td><td><strong>${escape(names[row.event_type]||row.event_type)}</strong><br>${escape(row.organization_name||'Cuenta de plataforma')}${row.source==='baseline'?'<br><span class="help">Dato recuperado</span>':''}</td><td>${escape(row.target_email||row.target_user_id)}</td><td>${escape(row.actor_label)}</td><td>${escape(state(row.old_state))}</td><td>${escape(state(row.new_state))}</td></tr>`}
  function reset(){request++;config=null;fingerprint='';offset=0;total=0;if(panel){panel.hidden=true;find('accessBody').innerHTML='';find('accessStatus').textContent='';find('accessPage').textContent='';find('accessSearch').value=''}}
  root.ACRAccessConsole={configure,refresh:load,reset};
  if(typeof module!=='undefined'&&module.exports)module.exports={escape,date,state,userRow,eventRow};
 })(typeof window!=='undefined'?window:globalThis);
+
