@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{JSDOM}=require('jsdom');
+const shift=require('../shift-handover.js'),s=fs.readFileSync('index.html','utf8');
+// Exercise the actual event form listener and calculation with the user's dates.
+const d=new JSDOM('<input data-k="datetime" type="datetime-local"><input data-k="stopStart" id="stopStart" type="datetime-local"><input data-k="stopEnd" id="stopEnd" type="datetime-local"><input data-k="downtime" id="downtime"><p id="durationHint"></p>'),w=d.window;let c={datetime:'2027-01-14T17:35',stopStart:'2026-12-14T17:35',stopEnd:'2026-12-14T20:44',downtime:'3.15'};
+const context={current:()=>c,$:q=>w.document.querySelector(q),$$:q=>w.document.querySelectorAll(q),persist:()=>{},Date};vm.createContext(context);
+const align=s.slice(s.indexOf('function alignEventStart('),s.indexOf('\nfunction drawForm(',s.indexOf('function alignEventStart(')));
+const bind=s.slice(s.indexOf("$$('[data-k]').forEach(el=>el.addEventListener('input'"),s.indexOf('\nfunction drawCompany(){'));
+vm.runInContext(align+'\n'+bind,context);context.alignEventStart(c);assert.equal(c.datetime,c.stopStart);assert.equal(c.originalEventDatetime,'2027-01-14T17:35');
+const field=w.document.querySelector('[data-k="datetime"]');field.value='2026-12-14T18:00';field.dispatchEvent(new w.Event('input'));assert.equal(c.stopStart,'2026-12-14T18:00');assert.equal(w.document.querySelector('#stopStart').value,c.stopStart);assert.equal(c.downtime,'2.73');
+field.value='2026-12-14T17:35';field.dispatchEvent(new w.Event('input'));assert.equal(c.downtime,'3.15');assert(s.includes('id="stopStart" readonly'));
+const f={start:'2026-12-14T00:00',end:'2026-12-14T23:59'};assert(shift.intervalIncludes({datetime:'2027-01-14T17:35',stopStart:'2026-12-14T17:35'},f));assert(!shift.intervalIncludes({datetime:'2027-01-14T17:35'},f));
+const published=[{key:'p1',c:{id:'l1',title:'Published'},pub:{owner_id:'u1',local_case_id:'l1'}},{key:'p2',c:{id:'l2',title:'Other user'},pub:{owner_id:'u2',local_case_id:'l2'}}];
+const own=[{id:'l1',reportOrganizationId:'orgA',title:'Updated local'},{id:'l3',reportOrganizationId:'orgA',title:'New failure',stopStart:'2026-12-14T17:35',description:'Corte longitudinal'},{id:'l4',reportOrganizationId:'orgB',title:'Other company'},{id:'l5',title:'Independent'}];
+const merged=shift.handoverRows(published,own,'orgA','u1');assert.equal(merged.length,3);assert.equal(merged.find(r=>r.c.id==='l1').c.title,'Updated local');assert(merged.find(r=>r.c.id==='l3').localOnly);assert(!merged.some(r=>['l4','l5'].includes(r.c.id)));
+const snap=shift.eventSnapshot(own[1]);own[1].description='Later changed';assert.equal(snap.description,'Corte longitudinal');assert(shift.eventTimeline([snap]).includes('17:35'));assert(shift.eventTimeline([{...snap,title:'<script>x</script>'}]).includes('&lt;script&gt;'));
+// Full handover UI save with no additional narrative persists automatic event snapshots.
+const ui=new JSDOM('<div id="root"></div>',{url:'https://acrintegrity.cl'});global.localStorage=ui.window.localStorage;let saved=null;
+const root=ui.window.document.querySelector('#root');let mod;const rows=[{c:{id:'fail1',title:'Corte longitudinal',equipment:'Correa 11',stopStart:'2026-12-14T17:35',stopEnd:'2026-12-14T20:44',description:'Banda cortada',downtime:'3.15',actions:[]}}];
+const api={today:()=> '2026-12-14',scope:()=> 'u:personal',company:()=>false,companyId:()=>'',personalCases:()=>[],userId:()=> 'u',userLabel:()=> 'Supervisor',personalNotes:()=>[],savePersonal:async v=>saved=v,root:()=>root,visible:()=>true,render:()=>{root.innerHTML=mod.html(rows,c=>Number(c.downtime));mod.bind()},download:()=>{},brand:()=>({})};
+mod=shift.ACRShiftHandover; // module publishes mount on globalThis in Node
+mod=global.ACRShiftHandover.mount(api);
+(async()=>{await mod.load();api.render();root.querySelector('#shSave').click();for(let i=0;i<20&&!saved;i++)await new Promise(r=>setTimeout(r,5));assert(saved);await new Promise(r=>setTimeout(r,20));assert.equal(saved.data.notes,'');assert.equal(saved.data.events[0].start,'2026-12-14T17:35');assert.equal(saved.data.events[0].description,'Banda cortada');assert(root.textContent.includes('Fallas incluidas al guardar'));ui.window.close();w.close();console.log('PASS event start synchronization, 3.15h screenshot calculation, legacy date trace, interval filtering, company-local deduplication and immutable handover event snapshots without duplicate typing');})().catch(e=>{console.error(e);process.exitCode=1});
