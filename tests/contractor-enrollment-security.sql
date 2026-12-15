@@ -1,0 +1,67 @@
+begin;
+do $$
+declare pa uuid:=gen_random_uuid();ca uuid:=gen_random_uuid();u1 uuid:=gen_random_uuid();u2 uuid:=gen_random_uuid();u3 uuid:=gen_random_uuid();u4 uuid:=gen_random_uuid();oa uuid:=gen_random_uuid();ob uuid:=gen_random_uuid();c1 uuid;c2 uuid;req uuid;denied boolean;cnt integer;v jsonb;entry record;
+begin
+ insert into auth.users(id,email,aud,role) values(pa,'qa-pa-'||pa||'@example.invalid','authenticated','authenticated'),(ca,'qa-ca-'||ca||'@example.invalid','authenticated','authenticated');
+ insert into public.acr_platform_admins(user_id) values(pa);
+ insert into public.acr_platform_access(user_id,status) values(ca,'approved') on conflict(user_id) do update set status='approved';
+ insert into public.acr_organizations(id,name) values(oa,'QA Enrollment A '||oa),(ob,'QA Enrollment B '||ob);
+ insert into public.acr_memberships(organization_id,user_id,email,role,status) values(oa,ca,'qa-ca-'||ca||'@example.invalid','admin','approved');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',pa,'role','authenticated')::text,true);set local role authenticated;
+ c1:=(public.acr_manage_contractor('create',oa,null,'{"name":"QA Enrollment Executor"}')->>'id')::uuid;
+ c2:=(public.acr_manage_contractor('create',ob,null,'{"name":"QA Other Executor"}')->>'id')::uuid;
+ perform public.acr_manage_contractor('update',oa,c1,'{"active":false}');
+ reset role;set local role anon;select count(*) into cnt from public.acr_signup_contractors(oa);if cnt<>0 then raise exception 'Inactive contractor listed at signup';end if;reset role;set local role authenticated;
+ perform public.acr_manage_contractor('update',oa,c1,'{"active":true}');
+ update public.acr_organizations set active=false where id=oa;
+ reset role;set local role anon;select count(*) into cnt from public.acr_signup_contractors(oa);if cnt<>0 then raise exception 'Inactive company contractors listed at signup';end if;reset role;set local role authenticated;update public.acr_organizations set active=true where id=oa;
+ reset role;
+ -- An untrusted requested admin role must only generate pending records, never privileges.
+ insert into auth.users(id,email,aud,role,raw_user_meta_data) values(u1,'qa-u1-'||u1||'@example.invalid','authenticated','authenticated',jsonb_build_object('display_name','QA Applicant','acr_organization_id',oa,'acr_contractor_id',c1,'acr_contractor_requested_role','admin','acr_requested_role','admin'));
+ select count(*) into cnt from public.acr_memberships where organization_id=oa and user_id=u1 and status='pending' and role='member' and requested_role='member';if cnt<>1 then raise exception 'Contractor signup requested parent administrator access';end if;
+ select count(*) into cnt from public.acr_contractor_memberships where user_id=u1;if cnt<>0 then raise exception 'Signup assigned privileges';end if;
+ select id into req from public.acr_contractor_requests where user_id=u1 and requested_role='admin' and status='pending';if req is null then raise exception 'Pending signup request was not captured';end if;
+ set local role anon;select count(*) into cnt from public.acr_signup_contractors(oa);if cnt<>1 then raise exception 'Active contractor directory unavailable during registration';end if;
+ denied:=false;begin perform * from public.acr_contractor_requests;exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'Anonymous applicant data leak';end if;reset role;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);set local role authenticated;
+ select count(*) into cnt from public.acr_contractor_requests where id=req;if cnt<>1 then raise exception 'Applicant cannot consult own pending request';end if;
+ v:=public.acr_request_contractor_membership(oa,c1,'member');select count(*) into cnt from public.acr_contractor_requests where id=req and requested_role='admin';if cnt<>1 then raise exception 'Repeated login overwrote requested role';end if;
+ denied:=false;begin perform public.acr_review_contractor_request(req,'approved','admin');exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'Self approval allowed';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',ca,'role','authenticated')::text,true);
+ denied:=false;begin perform public.acr_review_contractor_request(req,'approved','admin');exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'Company admin resolved general-only request';end if;
+ denied:=false;begin update public.acr_memberships set status='approved' where organization_id=oa and user_id=u1;exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'Company admin bypassed pending subcontractor approval';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',pa,'role','authenticated')::text,true);
+ v:=public.acr_review_contractor_request(req,'approved','member');if v->>'role'<>'member' then raise exception 'Requested role overrode general administrator decision';end if;
+ reset role;
+ select count(*) into cnt from public.acr_memberships where user_id=u1 and organization_id=oa and status='approved' and role='member';if cnt<>1 then raise exception 'Approval changed parent role or failed';end if;
+ select count(*) into cnt from public.acr_contractor_memberships where user_id=u1 and contractor_id=c1 and role='member';if cnt<>1 then raise exception 'Approved subcontractor role missing';end if;
+ if acr_private.is_org_admin(oa,u1) then raise exception 'Supervisor was promoted to parent admin';end if;
+ if (select status from public.acr_platform_access where user_id=u1)<>'approved' then raise exception 'General approval did not authorize platform entry';end if;
+ -- Existing accounts can request incorporation before platform approval; request cannot grant access.
+ insert into auth.users(id,email,aud,role) values(u2,'qa-u2-'||u2||'@example.invalid','authenticated','authenticated');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);set local role authenticated;
+ v:=public.acr_request_contractor_membership(oa,c1,'member');req:=(v->>'id')::uuid;if v->>'status'<>'pending' then raise exception 'Existing account request auto approved';end if;
+ denied:=false;begin perform public.acr_request_contractor_membership(oa,c2,'admin');exception when others then denied:=true;end;if not denied then raise exception 'Cross-company contractor request allowed';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',pa,'role','authenticated')::text,true);
+ v:=public.acr_review_contractor_request(req,'approved','admin');
+ reset role;
+ if not acr_private.is_contractor_admin(c1,u2) or acr_private.is_org_admin(oa,u2) then raise exception 'Subcontractor administrator scope incorrect';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);set local role authenticated;
+ v:=public.acr_request_contractor_membership(oa,c1,'member');if v->>'status'<>'approved' then raise exception 'Repeated login created a second approval workflow';end if;
+ select count(*) into cnt from public.acr_contractor_memberships where user_id=u2 and role='admin';if cnt<>1 then raise exception 'Repeated login downgraded permissions';end if;
+ reset role;
+ insert into auth.users(id,email,aud,role,raw_user_meta_data) values(u3,'qa-u3-'||u3||'@example.invalid','authenticated','authenticated',jsonb_build_object('acr_organization_id',oa,'acr_contractor_id',c1));
+ select id into req from public.acr_contractor_requests where user_id=u3;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',pa,'role','authenticated')::text,true);set local role authenticated;
+ v:=public.acr_review_contractor_request(req,'rejected','member');
+ reset role;select count(*) into cnt from public.acr_contractor_memberships where user_id=u3;if cnt<>0 then raise exception 'Rejection assigned permissions';end if;
+ if (select status from public.acr_platform_access where user_id=u3)='approved' then raise exception 'Rejection approved platform access';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);set local role authenticated;
+ denied:=false;begin perform public.acr_manage_contractor('assign',oa,c1,jsonb_build_object('user_id',u3,'role','member'));exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'Contractor admin bypassed rejected enrollment';end if;reset role;
+ -- Forged metadata with another company's contractor cannot create a cross-company assignment.
+ insert into auth.users(id,email,aud,role,raw_user_meta_data) values(u4,'qa-u4-'||u4||'@example.invalid','authenticated','authenticated',jsonb_build_object('acr_organization_id',oa,'acr_contractor_id',c2,'acr_requested_role','admin'));
+ select count(*) into cnt from public.acr_contractor_requests where user_id=u4;if cnt<>0 then raise exception 'Forged metadata created a cross-company request';end if;
+ select count(*) into cnt from public.acr_memberships where user_id=u4 and role='member' and status='pending' and requested_role='member';if cnt<>1 then raise exception 'Invalid contractor metadata escalated parent role';end if;
+end $$;
+rollback;
+select 'PASS: public names-only directory, pending signup and existing-account requests, no self/parent-admin approval, general-chosen roles, parent/contractor scope isolation, rejection without grants, repeated-login idempotency and forged metadata; fixtures rolled back.' as result;

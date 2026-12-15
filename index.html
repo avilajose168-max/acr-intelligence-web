@@ -714,6 +714,10 @@ body{background:radial-gradient(ellipse at 82% -7%,#19394d 0,transparent 38%),ra
     <label class="field">Compañía contratante
       <select id="authOrganization"><option value="">Cargando compañías disponibles…</option></select>
     </label>
+    <label class="field">Subcontratista / empresa ejecutora
+      <select id="authContractor"><option value="">Personal directo de la compañía mandante</option></select>
+    </label>
+    <p class="auth-company-help" id="authContractorHelp">Elige tu empresa ejecutora si trabajas como subcontratista. La incorporación queda pendiente de aprobación.</p>
     <label class="field" id="authRequestedRoleWrap">Solicitar registro como
       <select id="authRequestedRole">
         <option value="member">Usuario / supervisor / ingeniero</option>
@@ -1193,7 +1197,7 @@ body{background:radial-gradient(ellipse at 82% -7%,#19394d 0,transparent 38%),ra
 <script src="./own-published-reports.js?v=20261114-edit"></script>
 <script src="./company-local-storage.js?v=20261117-v3"></script>
 <script src="./real-archives.js?v=20261117-v3"></script>
-<script src="./contractors.js?v=20261214"></script>
+<script src="./contractors.js?v=20261214-enrollment"></script>
 <script src="./work-documents.js?v=20261214-edit"></script>
 <script src="./vendor/jspdf.umd.min.js" defer></script>
 <script src="./vendor/pptxgen.bundle.js" defer></script>
@@ -1320,7 +1324,7 @@ function setAuthMode(mode){
   document.getElementById('authRecover').hidden=mode!=='login';
 }
 
-let signupOrganizations=[];
+let signupOrganizations=[],signupContractors=[],authContractorOrg='',authContractorLoad=0;
 function drawAuthAffiliation(){
  const company=document.getElementById('authAffiliation').value==='company';
  document.getElementById('authCompanyFields').hidden=!company;
@@ -1334,7 +1338,14 @@ function drawAuthAffiliation(){
   ?'Tu cuenta será independiente. Tus investigaciones seguirán siendo privadas y podrás solicitar afiliación a una empresa más adelante.'
   :'Ingresa con tu cuenta actual. Si ya perteneces a una empresa aprobada, tus permisos existentes se mantienen.';
 }
-document.getElementById('authAffiliation').addEventListener('change',drawAuthAffiliation);
+document.getElementById('authAffiliation').addEventListener('change',()=>{drawAuthAffiliation();void loadAuthContractors();});
+document.getElementById('authOrganization').addEventListener('change',()=>void loadAuthContractors());
+document.getElementById('authContractor').addEventListener('change',drawAuthContractorRole);
+function drawAuthContractorRole(){const child=!!document.getElementById('authContractor').value;const role=document.getElementById('authRequestedRole');role.options[0].textContent='Usuario / supervisor / ingeniero';role.options[1].textContent=child?'Administrador de la subcontratista (requiere aprobación)':'Administrador de la compañía (requiere aprobación)';document.getElementById('authContractorHelp').textContent=child?'Trabajarás para la compañía mandante a través de esta subcontratista. El administrador general decidirá si aprueba tu incorporación y con qué rol.':'Si eres personal directo de la mandante, deja esta opción. Si trabajas para una subcontratista, selecciónala antes de continuar.';}
+async function loadAuthContractors(){const org=document.getElementById('authOrganization').value,select=document.getElementById('authContractor'),sequence=++authContractorLoad;const previous=authContractorOrg===org?select.value:'';authContractorOrg=org;signupContractors=[];select.innerHTML='<option value="">Personal directo de la compañía mandante</option>';select.disabled=true;drawAuthContractorRole();if(!org||document.getElementById('authAffiliation').value!=='company')return;
+ try{const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/acr_signup_contractors',{method:'POST',headers:{apikey:PUBLIC_KEY,'content-type':'application/json'},body:JSON.stringify({p_organization:org}),cache:'no-store'});const data=await response.json().catch(()=>null);if(sequence!==authContractorLoad||document.getElementById('authOrganization').value!==org)return;if(!response.ok||!Array.isArray(data))throw Error('No se pudieron cargar las subcontratistas.');signupContractors=data;for(const item of data){const option=document.createElement('option');option.value=item.id;option.textContent=item.name;select.append(option);}if(data.some(x=>x.id===previous))select.value=previous;select.disabled=false;drawAuthContractorRole();}catch(e){if(sequence===authContractorLoad)document.getElementById('authContractorHelp').textContent='No se pudieron consultar las subcontratistas. Vuelve a seleccionar la compañía para reintentar.';}
+}
+async function requestLoginContractor(data,org,contractor,role){const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/acr_request_contractor_membership',{method:'POST',headers:{apikey:PUBLIC_KEY,authorization:'Bearer '+data.access_token,'content-type':'application/json'},body:JSON.stringify({p_organization:org,p_contractor:contractor,p_requested_role:role==='admin'?'admin':'member'})});const result=await response.json().catch(()=>null);if(!response.ok)throw Error(result?.message||'No se pudo enviar la solicitud a la subcontratista.');return result;}
 async function loadSignupOrganizations(){
  const select=document.getElementById('authOrganization');
  try{
@@ -1355,7 +1366,7 @@ async function loadSignupOrganizations(){
   signupOrganizations=[];
   select.innerHTML='<option value="">No se pudieron cargar compañías. Intenta nuevamente.</option>';
  }
- drawAuthAffiliation();
+ drawAuthAffiliation();await loadAuthContractors();
 }
 document.getElementById('authSwitch').addEventListener('click',()=>setAuthMode(authMode==='login'?'signup':'login'));
 document.getElementById('authRecover').addEventListener('click',()=>setAuthMode('recover'));
@@ -1374,13 +1385,14 @@ document.getElementById('authForm').addEventListener('submit',async e=>{
       const affiliation=document.getElementById('authAffiliation').value;
       const organizationId=document.getElementById('authOrganization').value;
       const role=document.getElementById('authRequestedRole').value;
+      const contractorId=document.getElementById('authContractor').value;
       if(affiliation==='company')await loadSignupOrganizations();
       if(affiliation==='company'&&!organizationId)throw Error('Selecciona la compañía contratante o regístrate como independiente.');
       const metadata={display_name:name};
       if(affiliation==='company'){
         if(!signupOrganizations.some(o=>o.id===organizationId))throw Error('La compañía seleccionada ya no está disponible.');
         metadata.acr_organization_id=organizationId;
-        metadata.acr_requested_role=role==='admin'?'admin':'member';
+        if(contractorId){if(!signupContractors.some(c=>c.id===contractorId))throw Error('La subcontratista seleccionada ya no está disponible para esta compañía.');metadata.acr_contractor_id=contractorId;metadata.acr_contractor_requested_role=role==='admin'?'admin':'member';metadata.acr_requested_role='member';}else metadata.acr_requested_role=role==='admin'?'admin':'member';
       }
       const data=await requestAuth('signup',{email,password,data:metadata});
       setAuthMode('login');
@@ -1389,9 +1401,14 @@ document.getElementById('authForm').addEventListener('submit',async e=>{
     }else{
       const company=document.getElementById('authAffiliation').value==='company';
       const orgId=document.getElementById('authOrganization').value;
+      const contractorId=document.getElementById('authContractor').value;
+      const requestedRole='member';
       if(company&&!orgId)throw Error('Selecciona la empresa a la que deseas incorporarte.');
       const data=await requestAuth('token?grant_type=password',{email,password});
-      await enter(data);
+      let contractorRequest=null;
+      if(company&&contractorId)contractorRequest=await requestLoginContractor(data,orgId,contractorId,requestedRole);
+      try{await enter(data)}catch(error){if(contractorRequest?.status==='pending')throw Error('Solicitud enviada para la compañía y subcontratista seleccionadas. Tu acceso está pendiente de autorización del administrador general.');throw error;}
+      if(contractorRequest?.status==='pending')alert('Solicitud de incorporación a la subcontratista enviada. El administrador general debe aprobarla y asignar tu rol. Tus permisos actuales se mantienen mientras se revisa.');
       if(company){
         try{
           await loadOrganizations();
@@ -4660,6 +4677,7 @@ document.getElementById('logoutButton').addEventListener('click',()=>window.acrO
 drawList();})();
 
 </script><script src="./login-motion.js?v=20261113"></script></body></html>
+
 
 
 
