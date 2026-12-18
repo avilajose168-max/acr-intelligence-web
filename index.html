@@ -1187,6 +1187,7 @@ body{background:radial-gradient(ellipse at 82% -7%,#19394d 0,transparent 38%),ra
     <div class="toolbar" style="margin-top:18px"><button type="button" class="primary" id="importShared">Guardar una copia editable en mi cuenta</button><button type="button" class="secondary" id="dismissShared">Solo visualizar</button></div>
   </div>
 </div>
+<link rel="stylesheet" href="./crusher-campaigns.css?v=20261218-1"><script src="./crusher-model.js?v=20261218-1"></script><script src="./crusher-excel.js?v=20261218-1"></script><script src="./crusher-campaigns.js?v=20261218-1"></script>
 <script src="./access-console.js?v=20261214-affiliations"></script><script src="./account-settings.js?v=20261113"></script>
 <script src="./trial-extensions.js?v=20261112"></script>
 <script src="./independent-clients.js?v=20261112"></script>
@@ -1303,7 +1304,7 @@ async function validateSession(){
 function logout(){
   const token=session?.access_token;
   personalSync.stop();
-  session=null;activeUser=null;db={cases:[],settings:{companyName:'',logo:''}};selected=null;KEY='acr-v12-locked';corporateCtx=null;window.ACRAccessConsole?.reset();window.ACRLocalStorage?.reset();window.ACRRealArchives?.reset();window.ACRWorkDocuments?.reset();window.ACRContractors?.reset();window.ACRAffiliationAdmin?.reset();
+  session=null;activeUser=null;db={cases:[],settings:{companyName:'',logo:''}};selected=null;KEY='acr-v12-locked';corporateCtx=null;window.ACRAccessConsole?.reset();window.ACRLocalStorage?.reset();window.ACRRealArchives?.reset();window.ACRWorkDocuments?.reset();window.ACRContractors?.reset();window.ACRAffiliationAdmin?.reset();window.acrCrushers?.reset();
   accountSettings.reset();localStorage.removeItem(SESSION_KEY);showAuth();
   if(token)requestAuth('logout',{},token).catch(()=>{});
 }
@@ -1451,6 +1452,7 @@ if(!SpeechRecognitionAPI){$('#startAppliedVoice').disabled=true;$('#appliedVoice
 $('#stopVoice').addEventListener('click',()=>{if(voiceRecognition&&voiceRunning){voiceStatus('Finalizando dictado…');voiceRecognition.stop();}});
 function makeCase(){const eventStart=stamp();return{reportOrganizationId:($('#authAffiliation')?.value==='company'&&(corporateCtx?.platform||currentCorporateMembership()?.status==='approved'))?corporateSelection():'',personalReportBrand:{name:db.settings.companyName||'',logo:db.settings.logo||''},id:id(),format,reportFormat:format,title:'',equipment:'',equipmentSap:'',area:'',sector:'',productionUnit:'',datetime:eventStart,failureType:'',severity:'Media',downtime:'',stopStart:eventStart,stopEnd:'',author:'',workorder:'',description:'',timeline:'',safetyCondition:'',safetyDescription:'',safetyAction:'',safetyPhotos:[],basicCause:'',causeConsequence:'',hypotheses:[],whys:['','','','',''],rootCause:'',validation:'',validationStatus:'Hipótesis pendiente',reviewer:'',conclusion:'',photos:[],actions:[{description:'',owner:'',due:'',status:'Pendiente'}],created:Date.now()}}
 function companyWorkspace(name){
+ window.acrCrushers?.sync();
  const scoped=!!(corporateCtx&&corporateSelection()&&corporateIsAdmin());
  const module=scoped&&['investigaciones','confiabilidad','compromisos','administracion'].includes(name);
 
@@ -2612,6 +2614,7 @@ function corporateIsAdmin(){
  return !!(corporateCtx?.platform||currentCorporateMembership()?.status==='approved'&&currentCorporateMembership()?.role==='admin');
 }
 function drawOrganizationStatus(){
+ window.acrCrushers?.sync();
  const oid=corporateSelection(),org=corporateCtx?.organizations?.find(o=>o.id===oid);
  const membership=currentCorporateMembership();
  const platform=!!corporateCtx?.platform;
@@ -4645,9 +4648,20 @@ window.acrOwnPublishedReports=window.ACROwnPublishedReports.mount({
  }
 });
 document.getElementById('logoutButton').addEventListener('click',()=>window.acrOwnPublishedReports.reset());
+window.acrCrushers=window.ACRCrushers.mount({
+ companyId:()=>corporateCtx?corporateSelection():'',
+ companyLabel:()=>corporateCtx?.organizations?.find(o=>o.id===corporateSelection())?.name||'Compañía seleccionada',
+ userId:()=>activeUser?.id||'',isAdmin:()=>!!corporateCtx&&corporateIsAdmin(),
+ userLabel:()=>corporateCtx?.memberships?.find(m=>m.user_id===activeUser?.id&&m.organization_id===corporateSelection())?.display_name||activeUser?.user_metadata?.full_name||'',
+ brand:()=>{const o=corporateCtx?.organizations?.find(o=>o.id===corporateSelection());return {logo:safeSharedPicture(o?.logo_data)}},navigate,
+ request:async(path,method='GET',body)=>{await personalAccessToken();return corporateApi(path,method,body);}
+});
+window.acrCrushers.sync();
 drawList();})();
 
+
 </script><script src="./login-motion.js?v=20261113"></script></body></html>
+
 
 
 

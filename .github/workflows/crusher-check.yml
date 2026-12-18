@@ -1,0 +1,25 @@
+name: Validate crusher campaign tracking
+on:
+  push:
+    paths: ['crusher-*.js', 'crusher-campaigns.css', 'index.html', 'tests/crusher-*', '.github/workflows/crusher-check.yml']
+  pull_request:
+    paths: ['crusher-*.js', 'crusher-campaigns.css', 'index.html', 'tests/crusher-*', '.github/workflows/crusher-check.yml']
+permissions:
+  contents: read
+jobs:
+  campaign-tracking:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/acr-test-dom" --no-audit --no-fund linkedom@0.18.15
+      - run: |
+          node --check crusher-model.js
+          node --check crusher-excel.js
+          node --check crusher-campaigns.js
+          node --test tests/crusher-model.test.cjs
+          ACR_TEST_DOM="$RUNNER_TEMP/acr-test-dom/node_modules/linkedom" node --test tests/crusher-ui.test.cjs
