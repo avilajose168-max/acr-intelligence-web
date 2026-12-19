@@ -1,0 +1,24 @@
+name: Validate operational maintenance tracking
+on:
+  push:
+    paths: ['maintenance*.js', 'maintenance.css', 'index.html', 'tests/maintenance-*', 'database/maintenance-tracking.sql', '.github/workflows/maintenance-check.yml']
+  pull_request:
+    paths: ['maintenance*.js', 'maintenance.css', 'index.html', 'tests/maintenance-*', 'database/maintenance-tracking.sql', '.github/workflows/maintenance-check.yml']
+permissions:
+  contents: read
+jobs:
+  maintenance-tracking:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/acr-maintenance-tests" --no-audit --no-fund linkedom@0.18.15
+      - run: |
+          node --check maintenance-model.js
+          node --check maintenance.js
+          node --test tests/maintenance-model.test.cjs
+          ACR_TEST_DOM="$RUNNER_TEMP/acr-maintenance-tests/node_modules/linkedom" node --test tests/maintenance-ui.test.cjs

@@ -1,0 +1,40 @@
+begin;
+do $$
+declare admin_id uuid:=gen_random_uuid();member_id uuid:=gen_random_uuid();other_id uuid:=gen_random_uuid();oid uuid:=gen_random_uuid();other_org uuid:=gen_random_uuid();body jsonb;v jsonb;bad jsonb;rev integer:=0;n integer;denied boolean;before_value jsonb;
+begin
+ insert into auth.users(id,email,aud,role) values(admin_id,'qa-'||admin_id||'@example.invalid','authenticated','authenticated'),(member_id,'qa-'||member_id||'@example.invalid','authenticated','authenticated'),(other_id,'qa-'||other_id||'@example.invalid','authenticated','authenticated');
+ insert into public.acr_platform_access(user_id,status) values(admin_id,'approved'),(member_id,'approved'),(other_id,'approved') on conflict(user_id) do update set status='approved';
+ insert into public.acr_organizations(id,name) values(oid,'QA Maintenance Company'),(other_org,'QA Other');
+ insert into public.acr_memberships(organization_id,user_id,email,role,status) values(oid,admin_id,'qa-'||admin_id||'@example.invalid','admin','approved'),(oid,member_id,'qa-'||member_id||'@example.invalid','member','approved'),(other_org,other_id,'qa-'||other_id||'@example.invalid','admin','approved');
+ body:='{"assets":{"03":{"plan":{"electrical":84,"drive":84,"mechanical":56,"pulleys":28,"tension":28,"bearings":56},"states":[{"id":"s1","at":"2026-11-01T11:00:00Z","state":"operating","author":"QA","notes":"Inicio conocido"},{"id":"s2","at":"2026-12-11T11:00:00Z","state":"stopped","author":"QA","notes":"Detención"}],"interventions":[{"id":"i1","at":"2026-11-01T11:00:00Z","activity":"electrical","type":"initial","author":"QA","notes":"Fecha real","evidence":[]}]}}}';
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',admin_id,'role','authenticated')::text,true);set local role authenticated;
+ v:=public.acr_save_maintenance(oid,rev,body,'Initial dates');rev:=(v->>'revision')::int;
+ denied:=false;begin perform public.acr_save_maintenance(oid,0,body,'Stale');exception when serialization_failure then denied:=true;end;if not denied then raise exception 'Stale revision accepted';end if;
+ bad:=jsonb_set(body,'{assets,54}',body->'assets'->'03');denied:=false;begin perform public.acr_save_maintenance(oid,rev,bad,'Unknown equipment');exception when others then denied:=true;end;if not denied then raise exception 'Unknown equipment accepted';end if;
+ bad:=jsonb_set(body,'{assets,03,plan,electrical}','-1');denied:=false;begin perform public.acr_save_maintenance(oid,rev,bad,'Invalid interval');exception when others then denied:=true;end;if not denied then raise exception 'Negative interval accepted';end if;
+ bad:=jsonb_set(body,'{assets,03,states,0,at}','"2026-11-02T11:00:00Z"');denied:=false;begin perform public.acr_save_maintenance(oid,rev,bad,'Edit without reason');exception when others then denied:=true;end;if not denied then raise exception 'History changed without reason';end if;
+ bad:=bad||'{"reason":"Corregida la fecha del inicio operativo por digitación."}';v:=public.acr_save_maintenance(oid,rev,bad,'Audited correction');rev:=(v->>'revision')::int;body:=v->'payload';
+ select changes->'items'->0->'before' into before_value from public.acr_maintenance_audit where organization_id=oid and revision=rev;if before_value->'states'->0->>'at'<>'2026-11-01T11:00:00Z' then raise exception 'Audit lost previous value';end if;
+ bad:=jsonb_set(body,'{assets,03,states}','[]');denied:=false;begin perform public.acr_save_maintenance(oid,rev,bad||'{"reason":"Attempt to delete all history"}','Delete history');exception when others then denied:=true;end;if not denied then raise exception 'Historical events deleted';end if;
+ -- Paired group changes are possible; simultaneous old/new operating intervals are rejected.
+ body:=jsonb_set(body,'{assets,30}','{"plan":{},"states":[{"id":"30s1","at":"2026-11-01T11:00:00Z","state":"operating","author":"QA"}],"interventions":[]}');
+ body:=jsonb_set(body,'{assets,47}','{"plan":{},"states":[{"id":"47s1","at":"2026-11-01T11:00:00Z","state":"stopped","author":"QA"}],"interventions":[]}');
+ v:=public.acr_save_maintenance(oid,rev,body,'Old train in service');rev:=(v->>'revision')::int;
+ bad:=jsonb_set(body,'{assets,47,states}',(body->'assets'->'47'->'states')||'{"id":"47s2","at":"2026-11-02T11:00:00Z","state":"operating","author":"QA"}');
+ denied:=false;begin perform public.acr_save_maintenance(oid,rev,bad,'Overlap');exception when others then denied:=true;end;if not denied then raise exception 'Both trains operated simultaneously';end if;
+ body:=jsonb_set(bad,'{assets,30,states}',(body->'assets'->'30'->'states')||'{"id":"30s2","at":"2026-11-02T11:00:00Z","state":"stopped","author":"QA"}');v:=public.acr_save_maintenance(oid,rev,body,'Atomic switch');rev:=(v->>'revision')::int;
+ if acr_private.maintenance_file_allowed(other_org::text||'/03/e/file.pdf') then raise exception 'Cross-company storage allowed';end if;
+ if not acr_private.maintenance_file_allowed(oid::text||'/03/e/file.pdf') then raise exception 'Admin storage rejected';end if;
+ bad:=jsonb_set(body,'{assets,03,interventions,0,evidence}',jsonb_build_array(jsonb_build_object('path',other_org::text||'/03/file.pdf','name','x')));denied:=false;begin perform public.acr_save_maintenance(oid,rev,bad||'{"reason":"Intento de evidencia de otra compañía"}','Cross evidence');exception when others then denied:=true;end;if not denied then raise exception 'Foreign evidence metadata accepted';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',member_id,'role','authenticated')::text,true);
+ select count(*) into n from public.acr_maintenance_workspaces where organization_id=oid;if n<>0 then raise exception 'Member workspace read leaked';end if;
+ select count(*) into n from public.acr_maintenance_audit where organization_id=oid;if n<>0 then raise exception 'Member audit read leaked';end if;
+ if acr_private.maintenance_file_allowed(oid::text||'/03/file.pdf') then raise exception 'Member storage allowed';end if;
+ denied:=false;begin perform public.acr_save_maintenance(oid,rev,body,'Member write');exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'Member wrote';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',other_id,'role','authenticated')::text,true);
+ select count(*) into n from public.acr_maintenance_workspaces where organization_id=oid;if n<>0 then raise exception 'Other company read leaked';end if;
+ denied:=false;begin perform public.acr_save_maintenance(oid,rev,body,'Other company write');exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'Other company wrote';end if;
+ reset role;
+end $$;
+rollback;
+select 'PASS: admin-only RLS, storage isolation, validated intervals, immutable event identities, audited corrections, revision conflicts and mutually exclusive train intervals. All fixtures rolled back.' result;
