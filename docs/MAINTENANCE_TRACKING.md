@@ -22,7 +22,7 @@ Una mantención completa inicia nuevamente el contador únicamente de su activid
 
 Registro: actividad, fecha/hora, tipo, responsable, observaciones, hasta3evidencias JPG/PNG/WEBP/PDF de5MB cada una. Bucket privado acr-maintenance-evidence; lectura mediante sesión del administrador, sin URL pública. La plataforma descarga la evidencia al verla. Si un archivo se cargó pero falla la posterior escritura del evento, puede permanecer un objeto privado no vinculado; no se borra evidencia histórica automáticamente.
 
-Editar eventos mantiene su identidad y exige motivo mínimo10caracteres. No se eliminan eventos ni equipos con historial mediante esta API. Auditoría guarda usuario, fecha, operación, motivo y estados antes/después. Interfaz muestra últimas50revisiones, la base conserva todas. La planificación puede corregirse sin cambiar intervenciones. La alerta amarilla representa7doperativos restantes o menos; roja llega a0o menos.
+Editar eventos mantiene su identidad y exige motivo mínimo10caracteres. No se eliminan eventos ni equipos con historial mediante esta API. Auditoría guarda usuario, fecha, operación, motivo y estados antes/después. Interfaz muestra últimas50revisiones, la base conserva todas. La planificación puede corregirse sin cambiar intervenciones. La alerta amarilla representa10doperativos restantes o menos; roja llega a0o menos.
 
 Informe horizontal imprimible aPDF para el equipo abierto o el conjunto de equipos filtrados. Incluye estado, actividad, última fecha, frecuencia, acumulado, restante y notas de intervenciones individuales. Demostración solo en memoria y claramente marcada; no guarda fechas, estados ni pruebas en datos reales. Las evidencias solo se adjuntan en modo real.
 
@@ -35,3 +35,6 @@ Nuevas tablas acr_maintenance_workspaces/acr_maintenance_audit, RPC acr_save_mai
 Tests de modelo:52códigos,frecuencias,pausas,reactivaciones,finesdesemana,fracciones,datos desconocidos,resets,correcciones yconjuntos. TestsDOM:inventario realvacío,cargainicial,estado,intervenciones,edición,erroresqueconservanformulario,PDF,demostraciónaislada,roles ycompañías. SQL conROLLBACK:roles,RLS,almacenamiento,intervalos,identidad,auditoría,conflictos yconjuntosexcluyentes.
 
 Base anterior:afd16c50c9c267e3fb05917f6de9be0560e678e3. Rama de respaldo backup/before-maintenance-module. Revertir incorporación visual mantiene datos; no borrar tablas,bucket ni archivos privados como parte de la reversión. Las tablas y funciones nuevas son independientes de módulos anteriores.
+
+
+Alerta preventiva actualizada: amarillo para 0 < restante <= 10 días operativos; rojo para restante <= 0. Tarjetas resaltadas con actividad y texto explícito, lista de próximas intervenciones/vencidas y contadores por equipo. Ficha e informe usan el mismo criterio. La demostración incluye una eléctrica con10drestantes en03, motriz con7den04 y tensado vencido1den06. No modifica estados ni fechas reales.
