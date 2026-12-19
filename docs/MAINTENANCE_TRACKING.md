@@ -20,7 +20,7 @@ El contador suma tiempo transcurrido en intervalos operativo, dividido por864000
 
 Una mantención completa inicia nuevamente el contador únicamente de su actividad. Inspecciones y reparaciones parciales se guardan sin reset. Se permite intervenir un equipo detenido; el nuevo contador queda en0hasta que vuelva a operar. Fechas iniciales son referencias reales de la última ejecución previa al módulo.
 
-Registro: actividad, fecha/hora, tipo, responsable, observaciones, hasta3evidencias JPG/PNG/WEBP/PDF de5MB cada una. Bucket privado acr-maintenance-evidence; lectura mediante sesión del administrador, sin URL pública. La plataforma descarga la evidencia al verla. Si un archivo se cargó pero falla la posterior escritura del evento, puede permanecer un objeto privado no vinculado; no se borra evidencia histórica automáticamente.
+Registro: actividad, fecha/hora, tipo, responsable, observaciones, hasta3evidencias JPG/PNG/WEBP/PDF de5MB cada una. Originales nuevos en el disco autorizado mediante conector4; lectura autorizada desde ese disco. El bucket privado acr-maintenance-evidence queda solo para referencias anteriores, si existieran. No se borra evidencia histórica automáticamente.
 
 Editar eventos mantiene su identidad y exige motivo mínimo10caracteres. No se eliminan eventos ni equipos con historial mediante esta API. Auditoría guarda usuario, fecha, operación, motivo y estados antes/después. Interfaz muestra últimas50revisiones, la base conserva todas. La planificación puede corregirse sin cambiar intervenciones. La alerta amarilla representa10doperativos restantes o menos; roja llega a0o menos.
 
@@ -28,7 +28,7 @@ Informe horizontal imprimible aPDF para el equipo abierto o el conjunto de equip
 
 ## Persistencia e integración
 
-Nuevas tablas acr_maintenance_workspaces/acr_maintenance_audit, RPC acr_save_maintenance, revisiones optimistas y bloqueo transaccional por compañía. JSON por compañía para primeras escalas de uso, con límite de4MB; evidencias no se almacenan en elJSON. Puede normalizarse por evento si el volumen crece. No se copia automáticamente este módulo ni sus archivos al conector Windows de informes/protocolos. No modifica campañas de chancadores ni investigaciones.
+Nuevas tablas acr_maintenance_workspaces/acr_maintenance_audit, RPC acr_save_maintenance, revisiones optimistas y bloqueo transaccional por compañía. JSON por compañía para primeras escalas de uso, con límite de4MB; evidencias no se almacenan en elJSON. Puede normalizarse por evento si el volumen crece. El conector4 archiva versiones JSON de estos datos y los archivos del módulo, según el apartado siguiente. No modifica campañas de chancadores ni investigaciones.
 
 ## Verificación y reversión
 
@@ -38,3 +38,16 @@ Base anterior:afd16c50c9c267e3fb05917f6de9be0560e678e3. Rama de respaldo backup/
 
 
 Alerta preventiva actualizada: amarillo para 0 < restante <= 10 días operativos; rojo para restante <= 0. Tarjetas resaltadas con actividad y texto explícito, lista de próximas intervenciones/vencidas y contadores por equipo. Ficha e informe usan el mismo criterio. La demostración incluye una eléctrica con10drestantes en03, motriz con7den04 y tensado vencido1den06. No modifica estados ni fechas reales.
+
+
+## Archivo en disco — conector4
+
+El módulo usa ahora acr_maintenance_files como índice y el conector4 para escribir originales en la carpeta autorizada de Windows: ACR_Mantenciones/<equipo>/AAAA/MM/<versión>/<huella>/archivo.ext. No crea una carpeta arbitraria fuera de esa raíz. No modifica los archivos previos de protocolos/procedimientos/informes.
+
+Cada guardado de datos de control genera una versión JSON del estado de mantenciones, con todas las intervenciones, estados y planes. El informe que abre la aplicación se archiva como HTML imprimible aPDF. Las evidencias nuevas se transfieren y verifican en disco antes de vincularse a la intervención. No se crean nuevos objetos en el bucket de Storage de mantenciones. Las referencias antiguas, si existieran, siguen siendo legibles sin borrarlas; al iniciar esta integración no había evidencias ni espacios de mantenciones reales para migrar.
+
+En nube permanecen los registros de control necesarios para interfaz, alertas, autorizaciones y auditoría, además del índice de archivos. Los binarios usan buffers temporales: se eliminan al escribir y leer de vuelta correctamente; el GC vence transferencias a24h y lecturas a15min, cada5min. Límite10MB por archivo,32MB temporales por compañía y100trabajos pendientes. Si se llena la cola, el dato de control se conserva pero el estado de archivo local queda sin confirmación y puede reenviarse. El borrado temporal no toca el disco local.
+
+Publicación de la web no actualiza automáticamente el programa de Windows. Para activar, descargar ACR_Conector_Local_V4.zip, detener la versión3conCtrl+C, extraerTODOy ejecutarINICIAR_CONECTOR.cmd con la misma cuenta. ReutilizaDPAPI,token y carpeta existentes; si la vinculación venció, generar un código nuevo. La web muestra conector4pendiente hasta que reciba su heartbeat. No afirma guardadoen disco si está pendiente, vencido o fallido. El PC/servidor y conector deben permanecer encendidos para guardar y recuperar. La recuperación viene del disco, con integridad verificada, no de un original binario conservado en nube.
+
+La versión JSON permite conservar registros e historial en el tiempo. No sustituye una estrategia de respaldo del propio disco duro: la interfaz no borra originales locales ni realiza restauraciones automáticas de una versiónJSONsobre datos actuales. El índice conserva metadatos de archivos expirados/error para identificar pendientes. Las pruebas del relé, del runtime deWindows en carpetas temporales y del backend no se ejecutan sobre el disco real del usuario.
