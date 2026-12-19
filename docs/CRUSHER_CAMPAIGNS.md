@@ -1,31 +1,41 @@
 # Campañas y desgaste
 
-Nueva sección para administradores generales y administradores aprobados de la compañía mandante. Usuarios y administradores exclusivos de subcontratistas no reciben acceso. Tanto SELECT como escritura se autorizan en servidor; cada equipo queda separado por compañía. No modifica investigaciones, protocolos ni sus archivos.
+Acceso exclusivo a administradores generales y administradores aprobados de la compañía mandante; autorización en servidor y separación por compañía/equipo. Demostración solo en memoria; nunca se escribe como dato real.
 
-## Inicio
+## Edición y trazabilidad
 
-En Empresas selecciona la compañía; abre Campañas y desgaste. Los cinco equipos tienen datos reales inicialmente vacíos. «Ver demostración» funciona solo en memoria y se identifica expresamente: no escribe en Supabase. Instala campañas, completa el registro diario o descarga la matriz XLSX. Fechas y horas en America/Santiago.
+Cada registro diario tiene «Editar registro» en el historial, con páginas de 30 filas para acceder a registros antiguos. Se puede corregir fecha/hora Chile, medición, setting operativo, tonelaje, autor y observaciones. El registro se reemplaza, no se duplica. Fechas/hora coincidentes se rechazan.
 
-MK2: poste/manto y cóncavas tienen campañas independientes. Finalizar un poste conserva las cóncavas; el nuevo poste comienza en cero. El intervalo de producción se atribuye por su fecha/hora de cierre: instalación < registro <= finalización. Para jornadas que atraviesen un cambio, dividir la producción en registros antes/después del cambio. No repartir automáticamente un total diario sin evidencia.
+Cada campaña tiene «Editar campaña» tanto en su tarjeta como en el historial. Permite corregir número, instalación, proveedor, perfil, altura de entrada y límite recomendado. Antes de guardar muestra los acumulados antes/después; las fechas no pueden crear solapamientos ni dejar producción sin una campaña de poste/revestimientos.
 
-La escala MK2 es 0–100%; 25% de entrada, 50% actual y retiro recomendado 93% significan 50% utilizado, 43 puntos disponibles hasta retiro y 7 puntos de reserva. Symons/MP: desgaste = altura inicial - altura actual; disponible = recorrido recomendado - desgaste. Setting operativo en mm es independiente de la altura de desgaste. Los límites reales son configurados por Confiabilidad.
+Corregir registros o datos de una campaña finalizada requiere motivo de al menos 10 caracteres. No se reabre ni cambia la fecha de cierre de una campaña finalizada desde este editor. La auditoría de servidor conserva antes/después, motivo, actor y fecha. El botón «Historial de cambios» consulta las últimas 50 revisiones del equipo, manteniendo todas en la base de datos. Los eventos anteriores a esta actualización pueden no tener detalle antes/después.
 
-El promedio es el avance entre primera y última medición del tramo, dividido por días calendario. Las disminuciones inesperadas o ajustes mecánicos reinician el tramo; sin tendencia positiva no se inventa proyección. Una proyección no constituye aprobación de operación hasta la fecha estimada.
+## Cierre
 
-Tonelaje = suma de registros reales. Se escribe una sola vez por período de producción y alimenta los componentes instalados en ese intervalo. Una medición adicional sin producción lleva 0 t. Para registros existentes, la corrección reemplaza la fecha/hora exacta y recalcula; Excel omite duplicados y pide revisión antes de confirmar. Fechas duplicadas dentro del mismo archivo se rechazan. Campañas finalizadas y sus registros quedan congelados. Bloqueo transaccional y revisión optimista rechazan sobrescrituras concurrentes.
+«Finalizar poste», «Finalizar cóncavas» o «Finalizar campaña» abre un formulario con fecha/hora, motivo (desgaste, falla, cambio preventivo, otro) y observaciones. Poste/revestimientos requieren medición real al retiro: setting % para MK2, altura mm para Symons/MP1000. La interfaz calcula avance o desgaste. Puede cerrarse anticipadamente por falla sin alcanzar el límite recomendado. Una campaña nueva comienza sin copiar tonelaje.
 
-## Matriz
+MK2: poste/manto y cóncavas son independientes. Cerrar el poste no cierra las cóncavas. Un registro de producción alimenta ambos intervalos activos; instalación < fecha de registro <= finalización. Si hay un cambio durante el día, repartir la producción antes/después con datos reales. El tonelaje siempre es suma de registros, no días × producción supuesta.
 
-Una hoja, siete columnas: fecha_hora_chile (texto AAAA-MM-DD HH:MM), medicion (% MK2, mm Symons/MP), setting_mm (opcional en Symons/MP), tonelaje_t, elaborado_por, tipo (measurement/adjustment), observaciones. Valores sin fórmulas ni separadores de miles. Se importa XLSX o CSV, hasta 5 MB y 2.000 filas por carga. El procesamiento del archivo ocurre en el navegador; se guardan registros estructurados en nube. El Excel original no se archiva automáticamente en el servidor Windows. Exportación de registros a XLSX y respaldo completo JSON.
+Escala MK2 0–100%; entrada25%, actual50%, recomendado93% = 50% utilizado, 43pp disponibles hasta recomendado, 7pp reserva. Symons/MP: desgaste = entrada − altura actual; disponible = recorrido recomendado − desgaste. Setting operativo mm es un dato separado. Ajustes mecánicos o cambios de sentido reinician el tramo de tendencia; sin avance positivo no se inventa proyección. Los límites son validados por Confiabilidad.
 
-Tres compromisos por campaña: límite/perfil (Confiabilidad), disponibilidad de manto (Bodega), ventana (Planificación). Colores según fecha local; cumplido solo con confirmación manual. Informe horizontal imprimible a PDF, autor editable, sin revisor, logotipo de la mandante, histórico, proyección, registros y compromisos. Comparación de dos campañas con sus valores acumulados.
+## Compromisos
 
-## Persistencia / reversión
+Se conservan las tres tareas: límite/perfil (Confiabilidad), disponibilidad de manto (Bodega), ventana de mantenimiento (Planificación). «Editar / Observaciones» permite responsable, fecha, cumplimiento y texto adicional; notas en informe y auditoría. Los colores por fecha se calculan automáticamente; cumplido solo se confirma manualmente.
 
-Tablas nuevas acr_crusher_workspaces y acr_crusher_audit. RPC acr_save_crusher_workspace con validación, organización, revisión y actor de sesión. Registra cambios de revisión y actor en auditoría sin exponer credenciales. No se almacenan pruebas ficticias: fixtures SQL se ejecutan en transacción con ROLLBACK.
+## Informes
 
-Para ocultar/revertir la funcionalidad: revertir el commit de incorporación en GitHub y desplegar. Mantener las tablas para conservar cualquier dato real que haya ingresado después; no borrarlas como parte de la reversión visual. Base anterior: 2f59f367c9a8719030a9f543fe58f4d4a626469d. Rama de respaldo: backup/before-crusher-campaigns-20261218.
+Informe semanal horizontal con autor editable, sin revisor, logotipo de mandante, datos del período y observaciones. Una campaña finalizada muestra retiro y duración reales. Los informes con corte anterior al retiro no incorporan su medición futura.
 
-## Validación
+Historial conserva A/B y añade últimas3,5,6 finalizadas o selección de1–12 campañas, siempre del mismo equipo y componente. Vista previa e impresión a PDF horizontal. Gráfico de tonelaje por campaña con setting final MK2 (%) y avance pp, o desgaste real al retiro Symons/MP (mm). Tabla: proveedor, perfil, fechas, duración, tonelaje, entrada, medición real de retiro, desgaste/avance, motivo y observaciones. Cóncavas se comparan por tonelaje/duración y no reciben un porcentaje de desgaste inferido del poste. Campañas antiguas sin retiro explícito muestran «Sin dato de retiro»; no se sustituye por el límite recomendado.
 
-Tests de fórmulas, porcentajes, fechas Chile y DST, deduplicación, corrección y conservación de componentes; pruebas DOM de integración, demostración aislada, importación, informe y permisos; apertura de matriz con openpyxl. SQL tests/crusher-security.sql verifica RLS, roles, aislamiento, conflictos de revisión, rangos y congelamiento; finaliza con ROLLBACK.
+## Excel y persistencia
+
+Matriz XLSX/CSV: fecha_hora_chile (texto AAAA-MM-DD HH:MM), medicion, setting_mm, tonelaje_t, elaborado_por, tipo (measurement/adjustment), observaciones. Máximo5MB y2000filas, valores sin fórmulas ni separador de miles. Revisión previa; duplicados existentes se omiten, duplicados internos se rechazan. Se guardan registros estructurados en Supabase; no se copia el Excel original automáticamente al servidor Windows. Exportación XLSX y respaldo JSON.
+
+Tablas acr_crusher_workspaces/acr_crusher_audit. RPC transaccional con revisión optimista y bloqueo por equipo. RLS y privilegios impiden escritura directa. Migración de esta actualización: database/crusher-editing-and-retirement.sql. La migración base database/crusher-campaigns.sql debe ejecutarse primero en instalaciones nuevas.
+
+## Verificación y reversión
+
+Tests de modelo y DOM cubren fórmulas, fechas Chile, edición, duplicados, notas, cierre anticipado, comparación y reporte histórico. tests/crusher-security.sql usa fixtures con ROLLBACK y verifica aislamiento, permisos, motivo obligatorio y auditoría antes/después.
+
+Base anterior a la edición: 3ff64624aea2599e47a3f787ff9b40ead3bd4f61. Revertir la interfaz conserva los datos. No borrar tablas ni auditoría; para restituir también el comportamiento anterior de escritura, revisar la función base en la migración anterior y su compatibilidad con datos ya corregidos. Mantener historial y datos reales.
