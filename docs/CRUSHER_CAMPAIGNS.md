@@ -43,3 +43,7 @@ Base anterior a la edición: 3ff64624aea2599e47a3f787ff9b40ead3bd4f61. Revertir 
 
 
 Informe de campaña: acceso directo en ficha activa, panel de desgaste y campañas registradas (poste/revestimientos). Abre vista previa dentro de la aplicación, sin depender de popups, con impresión horizontal. Incluye desde instalación hasta retiro o corte actual y todos los registros del intervalo. El informe semanal por fechas sigue disponible. La selección respeta equipo/compañía; abrir no escribe ni cambia mediciones. Cóncavas conservan su resumen asociado en el informe del poste.
+
+
+
+PDF en teléfono: vista previa incluye Descargar PDF, Compartir PDF y Abrir PDF, además de impresión de escritorio. jsPDF4.2.1se distribuye localmente con licenciaMIT. El PDF vectorial conserva métricas, gráfico, compromisos y registros con paginación horizontal. Se prepara antes del toque para conservar el gesto requerido por WebShare. Se detecta soporte de compartir archivos; si no existe, permanecen descarga y visor. Cerrar sesión, cambiar compañía o cerrar el informe libera su URLtemporal. Cancelar compartir no equivale a envío. La generación local no modifica datos ni afirma que exista copia en el servidor.
