@@ -1,0 +1,267 @@
+{
+  "03": {
+    "equipmentType": "SUPER RAM (A)",
+    "sap": "10027779",
+    "tag": "SCT-003"
+  },
+  "04": {
+    "equipmentType": "SUPER RAM (A)",
+    "sap": "10027321",
+    "tag": "SCT-004"
+  },
+  "05": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10027169",
+    "tag": "SCT-005"
+  },
+  "06": {
+    "equipmentType": "SUPER RAM (A)",
+    "sap": "10027637",
+    "tag": "SCT-006"
+  },
+  "07": {
+    "equipmentType": "SUPER RAM (A)",
+    "sap": "10027780",
+    "tag": "SCT-007"
+  },
+  "08": {
+    "equipmentType": "SUPER RAM (A)",
+    "sap": "10027170",
+    "tag": "SCT-008"
+  },
+  "09": {
+    "equipmentType": "SUPER RAM (A)",
+    "sap": "10028240",
+    "tag": "SCT-009"
+  },
+  "10": {
+    "equipmentType": "SUPER RAM (TFE)",
+    "sap": "10027638",
+    "tag": "SCT-010"
+  },
+  "11": {
+    "equipmentType": "SUPER RAM (TFE)",
+    "sap": "10027171",
+    "tag": "SCT-011"
+  },
+  "13": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10027781",
+    "tag": "SCT-013"
+  },
+  "14": {
+    "equipmentType": "RAM",
+    "sap": "10027172",
+    "tag": "SCT-014"
+  },
+  "15": {
+    "equipmentType": "RAM",
+    "sap": "10027319",
+    "tag": "SCT-015"
+  },
+  "16": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027167",
+    "tag": "SCT-016"
+  },
+  "17": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028234",
+    "tag": "SCT-017"
+  },
+  "18": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027635",
+    "tag": "SCT-018"
+  },
+  "19": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027469",
+    "tag": "SCT-019"
+  },
+  "20": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027636",
+    "tag": "SCT-020"
+  },
+  "21": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027320",
+    "tag": "SCT-021"
+  },
+  "22": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028235",
+    "tag": "SCT-022"
+  },
+  "23": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028236",
+    "tag": "SCT-023"
+  },
+  "24": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028237",
+    "tag": "SCT-024"
+  },
+  "25": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027168",
+    "tag": "SCT-025"
+  },
+  "26": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028238",
+    "tag": "SCT-026"
+  },
+  "27": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028077",
+    "tag": "SCT-027"
+  },
+  "28": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028239",
+    "tag": "SCT-028"
+  },
+  "29": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028078",
+    "tag": "SCT-029"
+  },
+  "33": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10027782",
+    "tag": "SCT-033"
+  },
+  "34": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10027173",
+    "tag": "SCT-034"
+  },
+  "35": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027783",
+    "tag": "SCT-035"
+  },
+  "36": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027925",
+    "tag": "SCT-036"
+  },
+  "37": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027924",
+    "tag": "SCT-037"
+  },
+  "38": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027326",
+    "tag": "SCT-038"
+  },
+  "39": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027470",
+    "tag": "SCT-039"
+  },
+  "40": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027322",
+    "tag": "SCT-040"
+  },
+  "41": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028079",
+    "tag": "SCT-041"
+  },
+  "42": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027174",
+    "tag": "SCT-042"
+  },
+  "43": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027324",
+    "tag": "SCT-043"
+  },
+  "44": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027323",
+    "tag": "SCT-044"
+  },
+  "45": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10027325",
+    "tag": "SCT-045"
+  },
+  "46": {
+    "equipmentType": "ESTÁNDAR",
+    "sap": "10028080",
+    "tag": "SCT-046"
+  },
+  "50": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10028241",
+    "tag": "SCT-050"
+  },
+  "51": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10028081",
+    "tag": "SCT-051"
+  },
+  "52": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10027639",
+    "tag": "SCT-052"
+  },
+  "53": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10027471",
+    "tag": "SCT-053"
+  },
+  "54": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10115671",
+    "tag": "SCT-054"
+  },
+  "55": {
+    "equipmentType": "SUPER RAM",
+    "sap": "10115672",
+    "tag": "SCT-055"
+  },
+  "47": {
+    "equipmentType": "EQUIPO PRINCIPAL",
+    "sap": "10028232",
+    "tag": "AL-047"
+  },
+  "48": {
+    "equipmentType": "EQUIPO PRINCIPAL",
+    "sap": "10027318",
+    "tag": "PUENTE-048"
+  },
+  "49": {
+    "equipmentType": "EQUIPO PRINCIPAL",
+    "sap": "10027632",
+    "tag": "STACKER-049"
+  },
+  "30": {
+    "equipmentType": "EQUIPO PRINCIPAL",
+    "sap": "10028074",
+    "tag": "AL-030"
+  },
+  "31": {
+    "equipmentType": "EQUIPO PRINCIPAL",
+    "sap": "10027467",
+    "tag": "PUENTE-031"
+  },
+  "32": {
+    "equipmentType": "EQUIPO PRINCIPAL",
+    "sap": "10027922",
+    "tag": "STACKER-032"
+  },
+  "32A": {
+    "equipmentType": "EQUIPO PRINCIPAL",
+    "sap": "10028230",
+    "tag": "TELESC-32A"
+  }
+}

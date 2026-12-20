@@ -2,7 +2,7 @@
 import base64,hashlib,json,os,re
 CHUNK=262144
 LIMIT=10485760
-PATTERN=re.compile(r'ACR_Mantenciones/(?:GENERAL|0[3-9]|[1-4][0-9]|5[0-3]|12C|32A)/[0-9]{4}/(?:0[1-9]|1[0-2])/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{64}/archivo\.(?:json|html|pdf|png|jpg|webp)')
+PATTERN=re.compile(r'ACR_Mantenciones/(?:GENERAL|0[3-9]|[1-4][0-9]|5[0-5]|12C|32A)/[0-9]{4}/(?:0[1-9]|1[0-2])/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{64}/archivo\.(?:json|html|pdf|png|jpg|webp)')
 def digest(data):return hashlib.sha256(data).hexdigest()
 def read(path,core):
  if core.is_reparse(path):raise ValueError('El archivo no puede ser un enlace o una redireccion.')
