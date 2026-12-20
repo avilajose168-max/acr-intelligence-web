@@ -1200,8 +1200,8 @@ body{background:radial-gradient(ellipse at 82% -7%,#19394d 0,transparent 38%),ra
     <div class="toolbar" style="margin-top:18px"><button type="button" class="primary" id="importShared">Guardar una copia editable en mi cuenta</button><button type="button" class="secondary" id="dismissShared">Solo visualizar</button></div>
   </div>
 </div>
-<link rel="stylesheet" href="./maintenance.css?v=20261220-line"><script src="./maintenance-local.js?v=20261219-disk4"></script><script src="./maintenance-model.js?v=20261220-line"></script><script src="./maintenance-line.js?v=20261220-line"></script><script src="./maintenance.js?v=20261220-line"></script>
-<link rel="stylesheet" href="./crusher-campaigns.css?v=20261219-edit"><script src="./crusher-model.js?v=20261219-edit"></script><script src="./crusher-excel.js?v=20261218-1"></script><script src="./crusher-report-pdf.js?v=20261220-share"></script><script src="./crusher-campaigns.js?v=20261220-share"></script><script src="./mobile-operations.js?v=20261220-mobile"></script>
+<link rel="stylesheet" href="./maintenance.css?v=20261220-line"><script src="./maintenance-local.js?v=20261220-shared"></script><script src="./maintenance-model.js?v=20261220-line"></script><script src="./maintenance-line.js?v=20261220-line"></script><script src="./maintenance.js?v=20261220-shared"></script>
+<link rel="stylesheet" href="./crusher-campaigns.css?v=20261219-edit"><script src="./crusher-model.js?v=20261219-edit"></script><script src="./crusher-excel.js?v=20261218-1"></script><script src="./crusher-report-pdf.js?v=20261220-share"></script><script src="./crusher-campaigns.js?v=20261220-share"></script><script src="./mobile-operations.js?v=20261220-mobile"></script><script src="./session-coordinator.js?v=20261220-session"></script>
 <script src="./access-console.js?v=20261214-affiliations"></script><script src="./account-settings.js?v=20261113"></script>
 <script src="./trial-extensions.js?v=20261112"></script>
 <script src="./independent-clients.js?v=20261112"></script>
@@ -1210,11 +1210,11 @@ body{background:radial-gradient(ellipse at 82% -7%,#19394d 0,transparent 38%),ra
 <script src="./technical-review.js?v=20261112-2"></script>
 <script src="./continuous-improvement.js?v=20261214-events"></script>
 <script src="./own-published-reports.js?v=20261114-edit"></script>
-<script src="./company-local-storage.js?v=20261117-v3"></script>
-<script src="./real-archives.js?v=20261117-v3"></script>
+<script src="./company-local-storage.js?v=20261220-shared-20261117-v3"></script>
+<script src="./real-archives.js?v=20261220-shared"></script>
 <script src="./affiliation-admin.js?v=20261214"></script>
 <script src="./contractors.js?v=20261214-enrollment"></script>
-<script src="./work-documents.js?v=20261214-edit"></script>
+<script src="./work-documents.js?v=20261220-shared"></script>
 <script src="./vendor/jspdf.umd.min.js?v=4.2.1" defer></script>
 <script src="./vendor/pptxgen.bundle.js" defer></script>
 <script>
@@ -1240,18 +1240,21 @@ async function requestAuth(path,body,token){
   return data;
 }
 let session=null;
-let authRefreshPromise=null;
+const sessionCoordinator=window.ACRSessionCoordinator.create({key:'acr-session-refresh-'+SESSION_KEY,locks:navigator.locks,
+ read:()=>{try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(_){return null}},
+ write:value=>localStorage.setItem(SESSION_KEY,JSON.stringify(value)),
+ refresh:token=>requestAuth('token?grant_type=refresh_token',{refresh_token:token})});
 async function personalAccessToken(){
  if(!session?.access_token)throw Error('Inicia sesión para sincronizar.');
- if(session.expires_at>Date.now()/1000+90)return session.access_token;
  const previous=session;
- if(!authRefreshPromise)authRefreshPromise=requestAuth('token?grant_type=refresh_token',{refresh_token:previous.refresh_token})
-  .then(data=>{
-   if(session!==previous)throw Error('La cuenta cambió.');
-   session={...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in||3600)};
-   localStorage.setItem(SESSION_KEY,JSON.stringify(session));return session.access_token;
-  }).finally(()=>{authRefreshPromise=null});
- return authRefreshPromise;
+ try{const next=await sessionCoordinator.resolve(previous);if(session!==previous&&session?.user?.id!==previous.user?.id)throw Error('La cuenta cambió.');session=next;return session.access_token;}
+ catch(e){if(e.code==='AUTH_REQUIRED')sessionExpiredNotice();throw e;}
+}
+function sessionExpiredNotice(){
+ let notice=document.getElementById('sessionExpiredNotice');if(notice)return;
+ notice=document.createElement('aside');notice.id='sessionExpiredNotice';notice.className='notice noprint';notice.setAttribute('role','alert');
+ notice.innerHTML='<p>Tu sesión de la aplicación venció. El servidor local conserva su configuración y sus archivos.</p><button type="button" class="primary">Volver a iniciar sesión</button>';
+ notice.querySelector('button').onclick=()=>{showAuth();authFeedback('Inicia sesión de nuevo para continuar. No necesitas desvincular el conector.','notice');};document.querySelector('#mainApp>.bar').after(notice);
 }
 let syncClientId=sessionStorage.getItem('acr-sync-tab-id');
 if(!syncClientId){syncClientId=crypto.randomUUID();sessionStorage.setItem('acr-sync-tab-id',syncClientId)}
@@ -1303,7 +1306,7 @@ async function enter(sessionData){
   selected=null;
   document.getElementById('accountEmail').textContent=activeUser.email||'Mi cuenta';
   await personalSync.start(activeUser.id,KEY);
-  hideAuth();navigate('inicio');
+  document.getElementById('sessionExpiredNotice')?.remove();hideAuth();navigate('inicio');
   void openIncomingShareFromUrl();
   void loadOrganizations();
 }
@@ -1311,9 +1314,9 @@ async function validateSession(){
   let stored;try{stored=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(_){stored=null}
   if(!stored?.refresh_token)return;
   try{
-    const refreshed=await requestAuth('token?grant_type=refresh_token',{refresh_token:stored.refresh_token});
-    await enter(refreshed);
-  }catch(error){localStorage.removeItem(SESSION_KEY);showAuth();authFeedback(error.message||'Inicia sesión nuevamente.','notice')}
+    const refreshed=await sessionCoordinator.resolve(stored);
+    await enter({...refreshed,expires_in:Math.max(1,refreshed.expires_at-Math.floor(Date.now()/1000))});
+  }catch(error){let latest;try{latest=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(_){}if(latest?.user?.id===stored.user?.id&&latest?.refresh_token===stored.refresh_token)localStorage.removeItem(SESSION_KEY);showAuth();authFeedback(error.message||'Inicia sesión nuevamente.','notice')}
 }
 function logout(){
   const token=session?.access_token;
@@ -4691,6 +4694,7 @@ drawList();})();
 
 
 </script><script src="./login-motion.js?v=20261113"></script></body></html>
+
 
 
 
