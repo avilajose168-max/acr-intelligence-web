@@ -1,7 +1,7 @@
 name: Validate operational maintenance tracking
 on:
   push:
-    paths: ['maintenance*.js', 'maintenance.css', 'index.html', 'tests/maintenance-*', 'database/maintenance*.sql', 'company-local-connector/windows/*', 'company-local-connector/tests/maintenance_runtime_test.py', '.github/workflows/maintenance-check.yml']
+    paths: ['maintenance*.js', 'mobile-operations.js', 'tests/mobile-operations.test.cjs', 'maintenance.css', 'index.html', 'tests/maintenance-*', 'database/maintenance*.sql', 'company-local-connector/windows/*', 'company-local-connector/tests/maintenance_runtime_test.py', '.github/workflows/maintenance-check.yml']
   pull_request:
     paths: ['maintenance*.js', 'maintenance.css', 'index.html', 'tests/maintenance-*', 'database/maintenance*.sql', 'company-local-connector/windows/*', 'company-local-connector/tests/maintenance_runtime_test.py', '.github/workflows/maintenance-check.yml']
 permissions:
@@ -18,6 +18,8 @@ jobs:
           node-version: '22'
       - run: npm install --prefix "$RUNNER_TEMP/acr-maintenance-tests" --no-audit --no-fund linkedom@0.18.15
       - run: |
+          node --check mobile-operations.js
+          ACR_TEST_DOM="$RUNNER_TEMP/acr-maintenance-tests/node_modules/linkedom" node --test tests/mobile-operations.test.cjs
           node --check maintenance-model.js
           node --check maintenance.js
           node --check maintenance-local.js
@@ -27,4 +29,5 @@ jobs:
           node --test tests/maintenance-local.test.cjs
           python3 -m unittest discover -s company-local-connector/tests -p maintenance_runtime_test.py -v
           ACR_TEST_DOM="$RUNNER_TEMP/acr-maintenance-tests/node_modules/linkedom" node --test tests/maintenance-ui.test.cjs
+
 

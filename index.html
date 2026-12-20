@@ -687,7 +687,20 @@ body{background:radial-gradient(ellipse at 82% -7%,#19394d 0,transparent 38%),ra
 .auth-wall[data-wave-motion="running"] .login-waves{animation-play-state:running;will-change:transform}
 @keyframes acr-login-wave{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(.6%,-10px,0) scaleY(1.025)}}
 @media(prefers-reduced-motion:reduce){.login-waves{animation:none!important;transform:none!important;will-change:auto!important}}
-</style><link rel="stylesheet" href="./corporate-reliability-theme.css?v=20261114"><link rel="stylesheet" href="./home-visual-theme.css?v=20261114-icons"><link rel="stylesheet" href="./event-visual-theme.css?v=20261114"><link rel="stylesheet" href="./platform-visual-theme.css?v=20261114"><link rel="stylesheet" href="./corporate-commitments-theme.css?v=20261114"><link rel="stylesheet" href="./personal-dashboard-theme.css?v=20261114"></head><body>
+</style><link rel="stylesheet" href="./corporate-reliability-theme.css?v=20261114"><link rel="stylesheet" href="./home-visual-theme.css?v=20261114-icons"><link rel="stylesheet" href="./event-visual-theme.css?v=20261114"><link rel="stylesheet" href="./platform-visual-theme.css?v=20261114"><link rel="stylesheet" href="./corporate-commitments-theme.css?v=20261114"><link rel="stylesheet" href="./personal-dashboard-theme.css?v=20261114"><style>
+.mobile-operations,.mobile-nav-toggle{display:none}
+@media screen and (max-width:999px){
+ #mainApp>.mobile-operations:not([hidden]){display:block;padding:16px;margin:18px 0 12px;border:1px solid #476578;background:#102d3e;border-radius:14px}
+ .mobile-operations>strong{display:block;font-size:18px;color:#e5c377;margin-bottom:14px}.mobile-operations .field{font-size:14px}.mobile-operations .help{font-size:13px;line-height:1.5;color:#b2c7d5}.mobile-operations select{font-size:16px;max-width:100%;min-height:46px}
+ .mobile-operation-links{display:grid;grid-template-columns:1fr;gap:10px}.mobile-operation-links button{width:100%;min-height:48px;font-size:15px;text-align:left}.mobile-operation-links button:disabled{opacity:.5}
+ #mainApp>.mobile-nav-toggle{display:block;width:100%;min-height:46px;margin:12px 0;text-align:left;font-size:15px}
+ #mainApp>.nav{display:none;overflow:visible;flex-wrap:wrap;padding:10px;margin:8px 0 16px;max-width:100%;width:100%}
+ #mainApp[data-mobile-menu="open"]>.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #mainApp>.nav button{min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.4;min-height:48px;text-align:left}
+ #mainApp>.nav button[hidden]{display:none!important}
+ #desgaste,#mantenciones{min-width:0;max-width:100%}#desgaste .cw-panel,#mantenciones .mm-box{max-width:100%;min-width:0}#desgaste .cw-head,#desgaste .cw-toolbar{flex-wrap:wrap}#desgaste .cw-tabs{display:flex;flex-wrap:wrap}#desgaste .cw-tabs button{white-space:normal}#mantenciones .mm-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style></head><body>
 <div id="authWall" class="auth-wall"><svg class="login-waves" viewBox="0 0 1500 420" preserveAspectRatio="none" fill="none" stroke="#dba94f" stroke-width="1" aria-hidden="true"><path d="M-100 150 C280 -50 330 390 650 165 S1120 50 1500 -120" opacity="0.8"/><path d="M-100 158 C280 -44 330 395 650 171 S1120 56 1500 -113" opacity="0.775"/><path d="M-100 166 C280 -38 330 400 650 177 S1120 62 1500 -106" opacity="0.75"/><path d="M-100 174 C280 -32 330 405 650 183 S1120 68 1500 -99" opacity="0.7250000000000001"/><path d="M-100 182 C280 -26 330 410 650 189 S1120 74 1500 -92" opacity="0.7000000000000001"/><path d="M-100 190 C280 -20 330 415 650 195 S1120 80 1500 -85" opacity="0.675"/><path d="M-100 198 C280 -14 330 420 650 201 S1120 86 1500 -78" opacity="0.65"/><path d="M-100 206 C280 -8 330 425 650 207 S1120 92 1500 -71" opacity="0.625"/><path d="M-100 214 C280 -2 330 430 650 213 S1120 98 1500 -64" opacity="0.6000000000000001"/><path d="M-100 222 C280 4 330 435 650 219 S1120 104 1500 -57" opacity="0.5750000000000001"/><path d="M-100 230 C280 10 330 440 650 225 S1120 110 1500 -50" opacity="0.55"/><path d="M-100 238 C280 16 330 445 650 231 S1120 116 1500 -43" opacity="0.525"/><path d="M-100 246 C280 22 330 450 650 237 S1120 122 1500 -36" opacity="0.5"/><path d="M-100 254 C280 28 330 455 650 243 S1120 128 1500 -29" opacity="0.47500000000000003"/><path d="M-100 262 C280 34 330 460 650 249 S1120 134 1500 -22" opacity="0.45"/><path d="M-100 270 C280 40 330 465 650 255 S1120 140 1500 -15" opacity="0.42500000000000004"/><path d="M-100 278 C280 46 330 470 650 261 S1120 146 1500 -8" opacity="0.4"/><path d="M-100 286 C280 52 330 475 650 267 S1120 152 1500 -1" opacity="0.375"/><path d="M-100 294 C280 58 330 480 650 273 S1120 158 1500 6" opacity="0.35000000000000003"/><path d="M-100 302 C280 64 330 485 650 279 S1120 164 1500 13" opacity="0.325"/><path d="M-100 310 C280 70 330 490 650 285 S1120 170 1500 20" opacity="0.30000000000000004"/><path d="M-100 318 C280 76 330 495 650 291 S1120 176 1500 27" opacity="0.275"/><path d="M-100 326 C280 82 330 500 650 297 S1120 182 1500 34" opacity="0.25"/><path d="M-100 334 C280 88 330 505 650 303 S1120 188 1500 41" opacity="0.22499999999999998"/></svg>
   <div class="auth-shell">
     <div class="auth-feature">
@@ -1188,7 +1201,7 @@ body{background:radial-gradient(ellipse at 82% -7%,#19394d 0,transparent 38%),ra
   </div>
 </div>
 <link rel="stylesheet" href="./maintenance.css?v=20261220-line"><script src="./maintenance-local.js?v=20261219-disk4"></script><script src="./maintenance-model.js?v=20261220-line"></script><script src="./maintenance-line.js?v=20261220-line"></script><script src="./maintenance.js?v=20261220-line"></script>
-<link rel="stylesheet" href="./crusher-campaigns.css?v=20261219-edit"><script src="./crusher-model.js?v=20261219-edit"></script><script src="./crusher-excel.js?v=20261218-1"></script><script src="./crusher-campaigns.js?v=20261220-report"></script>
+<link rel="stylesheet" href="./crusher-campaigns.css?v=20261219-edit"><script src="./crusher-model.js?v=20261219-edit"></script><script src="./crusher-excel.js?v=20261218-1"></script><script src="./crusher-campaigns.js?v=20261220-report"></script><script src="./mobile-operations.js?v=20261220-mobile"></script>
 <script src="./access-console.js?v=20261214-affiliations"></script><script src="./account-settings.js?v=20261113"></script>
 <script src="./trial-extensions.js?v=20261112"></script>
 <script src="./independent-clients.js?v=20261112"></script>
@@ -1305,7 +1318,7 @@ async function validateSession(){
 function logout(){
   const token=session?.access_token;
   personalSync.stop();
-  session=null;activeUser=null;db={cases:[],settings:{companyName:'',logo:''}};selected=null;KEY='acr-v12-locked';corporateCtx=null;window.ACRAccessConsole?.reset();window.ACRLocalStorage?.reset();window.ACRRealArchives?.reset();window.ACRWorkDocuments?.reset();window.ACRContractors?.reset();window.ACRAffiliationAdmin?.reset();window.acrCrushers?.reset();window.acrMaintenance?.reset();
+  session=null;activeUser=null;db={cases:[],settings:{companyName:'',logo:''}};selected=null;KEY='acr-v12-locked';corporateCtx=null;window.ACRAccessConsole?.reset();window.ACRLocalStorage?.reset();window.ACRRealArchives?.reset();window.ACRWorkDocuments?.reset();window.ACRContractors?.reset();window.ACRAffiliationAdmin?.reset();window.acrCrushers?.reset();window.acrMaintenance?.reset();window.acrMobileOperations?.reset();
   accountSettings.reset();localStorage.removeItem(SESSION_KEY);showAuth();
   if(token)requestAuth('logout',{},token).catch(()=>{});
 }
@@ -1488,6 +1501,7 @@ function companyWorkspace(name){
   document.getElementById('companyAdminPanel').hidden=false;
   if(name==='administracion')window.ACRAccessConsole?.configure({platform:false,allowed:true,orgId:corporateSelection(),userId:activeUser?.id,organizations:corporateCtx.organizations.map(o=>({id:o.id,name:o.name}))},corporateApi);
  }
+ window.acrMobileOperations?.sync();
  return module;
 }
 
@@ -4668,10 +4682,16 @@ window.acrMaintenance=window.ACRMaintenance.mount({
  fileRequest:async(path,method,body,headers={})=>{const token=await personalAccessToken();const response=await fetch(SUPABASE_URL+path,{method,headers:{apikey:PUBLIC_KEY,authorization:'Bearer '+token,...headers},...(body?{body}:{})});if(!response.ok){const e=await response.json().catch(()=>({}));throw Error(e.message||e.error||'No se pudo acceder a la evidencia ('+response.status+').');}return method==='GET'?response.blob():response.json();}
 });
 window.acrMaintenance.sync();
+window.acrMobileOperations=window.ACRMobileOperations.mount({
+ context:()=>({userId:activeUser?.id||'',selected:corporateCtx?corporateSelection():'',organizations:corporateCtx?.organizations||[],memberships:corporateCtx?.memberships||[],platform:!!corporateCtx?.platform}),
+ select:id=>{const select=$('#organizationSelect');if(![...select.options].some(o=>o.value===id))return;select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));},
+ open:kind=>{if(!activeUser?.id||!corporateCtx||!corporateSelection()||!corporateIsAdmin())return false;if(kind==='maintenance'&&!/lomas\s+(bayas|vallas)/i.test(corporateCtx.organizations.find(o=>o.id===corporateSelection())?.name||''))return false;const module=kind==='crushers'?window.acrCrushers:window.acrMaintenance;module.sync();module.open();return true;}
+});window.acrMobileOperations.sync();
 drawList();})();
 
 
 </script><script src="./login-motion.js?v=20261113"></script></body></html>
+
 
 
 
