@@ -21,6 +21,8 @@ jobs:
           node --check maintenance-model.js
           node --check maintenance.js
           node --check maintenance-local.js
+          node --check maintenance-line.js
+          node --test tests/maintenance-line.test.cjs
           node --test tests/maintenance-model.test.cjs
           node --test tests/maintenance-local.test.cjs
           python3 -m unittest discover -s company-local-connector/tests -p maintenance_runtime_test.py -v
