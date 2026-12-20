@@ -39,3 +39,7 @@ Tablas acr_crusher_workspaces/acr_crusher_audit. RPC transaccional con revisión
 Tests de modelo y DOM cubren fórmulas, fechas Chile, edición, duplicados, notas, cierre anticipado, comparación y reporte histórico. tests/crusher-security.sql usa fixtures con ROLLBACK y verifica aislamiento, permisos, motivo obligatorio y auditoría antes/después.
 
 Base anterior a la edición: 3ff64624aea2599e47a3f787ff9b40ead3bd4f61. Revertir la interfaz conserva los datos. No borrar tablas ni auditoría; para restituir también el comportamiento anterior de escritura, revisar la función base en la migración anterior y su compatibilidad con datos ya corregidos. Mantener historial y datos reales.
+
+
+
+Informe de campaña: acceso directo en ficha activa, panel de desgaste y campañas registradas (poste/revestimientos). Abre vista previa dentro de la aplicación, sin depender de popups, con impresión horizontal. Incluye desde instalación hasta retiro o corte actual y todos los registros del intervalo. El informe semanal por fechas sigue disponible. La selección respeta equipo/compañía; abrir no escribe ni cambia mediciones. Cóncavas conservan su resumen asociado en el informe del poste.
