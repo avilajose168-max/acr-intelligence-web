@@ -55,3 +55,7 @@ Cuarto compromiso: Evidencia de protocolos de asentamiento o metrología (keypro
 
 
 Setting operacional: campo nullable initialSettingenmmpara la instalación del poste/revestimientos y settingenmmporregistro diario para los cinco chancadores, incluidos MK2. Registro manual, edición e importación de la columna existente setting_mmlo conservan. Puede registrarse solo apertura con medicionvacía ytonelaje0. No infiere apertura desde altura, porcentaje ni desgaste; valores anteriores ausentes muestranSinregistrar. El panel y el informe muestran entrada, último valor registrado y fecha; el corte del informe filtra las aperturas futuras aese corte. La apertura no modifica el cálculo de desgaste/proyección. Cóncavas no duplican la apertura del equipo; se usa la campaña del poste/revestimientos. No es una medición de granulometría ni una recomendación de CSS/OSS. La demostración utiliza valores supuestos. Ediciones de registros/campañas cerradas conservan el requisito de motivo y auditoría.
+
+
+
+Ajuste de presentación: se elimina el setting operacional de entrada de formularios, panel e informe. Único valor visible: Setting operacional actual(mm), proveniente exclusivamente del último registro diario fechado de la campaña y respetando el corte del informe. Sin registros diarios se muestra Sinregistrar; el dato antiguo de instalación no se usa como respaldo del valor actual. Metadatos históricos ya guardados se conservan sin mostrarlos ni modificarlos. La altura de entrada para cálculo de desgaste se mantiene separada.
