@@ -1,0 +1,24 @@
+begin;
+do $$
+declare u uuid:=gen_random_uuid();m uuid:=gen_random_uuid();org uuid:=gen_random_uuid();other_org uuid:=gen_random_uuid();fid uuid:=gen_random_uuid();pending_file uuid:=gen_random_uuid();foreign_file uuid:=gen_random_uuid();body jsonb;next_body jsonb;out jsonb;denied boolean;n integer;
+begin
+ insert into auth.users(id,email,aud,role) values(u,'qa-'||u||'@example.invalid','authenticated','authenticated'),(m,'qa-'||m||'@example.invalid','authenticated','authenticated');
+ insert into public.acr_platform_access(user_id,status) values(u,'approved'),(m,'approved') on conflict(user_id) do update set status='approved';
+ insert into public.acr_organizations(id,name) values(org,'QA Campaign Evidence'),(other_org,'QA Other Evidence');
+ insert into public.acr_memberships(organization_id,user_id,email,role,status) values(org,u,'qa-'||u||'@example.invalid','admin','approved'),(org,m,'qa-'||m||'@example.invalid','member','approved');
+ insert into public.acr_maintenance_files(id,organization_id,equipment,kind,original_name,mime_type,byte_size,sha256,status,created_by,local_saved_at) values(fid,org,'GENERAL','evidence','Protocolo_asentamiento.pdf','application/pdf',5,repeat('a',64),'verified',u,now()),(pending_file,org,'GENERAL','evidence','pending.pdf','application/pdf',5,repeat('b',64),'queued',u,null),(foreign_file,other_org,'GENERAL','evidence','other.pdf','application/pdf',5,repeat('c',64),'verified',u,now());
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);set local role authenticated;
+ body:=jsonb_build_object('campaigns','[{"id":"c1","number":"26","component":"revestimientos","start":"2026-11-01T11:00:00Z","end":null,"initial":456,"limit":260,"provider":"Metso","profile":"XT710"}]'::jsonb,'readings','[]'::jsonb,'commitments',jsonb_build_array(jsonb_build_object('campaign','c1','key','protocols','owner','Bodega','due','','done',false,'notes','','evidence',jsonb_build_array(jsonb_build_object('file_id',fid,'category','Protocolo de asentamiento','notes','Prueba documentada','author','Forged','name','Fake.pdf')))));
+ next_body:=jsonb_set(body,'{commitments,0,evidence,0,file_id}',to_jsonb(pending_file::text));denied:=false;begin perform public.acr_save_crusher_workspace(org,'mp1000-l1',0,next_body,'Unverified evidence');exception when others then denied:=true;end;if not denied then raise exception 'Unverified evidence linked';end if;
+ next_body:=jsonb_set(body,'{commitments,0,evidence,0,file_id}',to_jsonb(foreign_file::text));denied:=false;begin perform public.acr_save_crusher_workspace(org,'mp1000-l1',0,next_body,'Foreign evidence');exception when others then denied:=true;end;if not denied then raise exception 'Foreign evidence linked';end if;
+ next_body:=jsonb_set(body,'{commitments,0,key}','"stock"');denied:=false;begin perform public.acr_save_crusher_workspace(org,'mp1000-l1',0,next_body,'Attach to original task');exception when others then denied:=true;end;if not denied then raise exception 'Document attached outside fourth commitment';end if;
+ out:=public.acr_save_crusher_workspace(org,'mp1000-l1',0,body,'Attach verified evidence');body:=out->'payload';if body#>>'{commitments,0,evidence,0,name}'<>'Protocolo_asentamiento.pdf' or body#>>'{commitments,0,evidence,0,author}'='Forged' or (body#>>'{commitments,0,done}')::boolean then raise exception 'Invalid canonical metadata or auto completion';end if;
+ denied:=false;begin perform public.acr_save_crusher_workspace(org,'mp1000-l1',1,jsonb_set(body,'{commitments,0,evidence}','[]'),'Remove evidence');exception when others then denied:=true;end;if not denied then raise exception 'Evidence silently removed';end if;
+ next_body:=jsonb_set(body,'{commitments,0,notes}','"Edited commitment"');out:=public.acr_save_crusher_workspace(org,'mp1000-l1',1,next_body,'Edit commitment');body:=out->'payload';if jsonb_array_length(body#>'{commitments,0,evidence}')<>1 then raise exception 'Editing lost attachment';end if;
+ denied:=false;begin perform public.acr_save_crusher_workspace(org,'mp1000-l2',0,body,'Reuse other equipment');exception when others then denied:=true;end;if not denied then raise exception 'Evidence moved between equipment';end if;
+ select count(*) into n from public.acr_crusher_audit where organization_id=org and revision=1 and changes::text like '%Protocolo_asentamiento.pdf%';if n<>1 then raise exception 'Attachment missing from audit';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);denied:=false;begin perform public.acr_save_crusher_workspace(org,'mp1000-l1',2,body,'Member attachment');exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'Member linked evidence';end if;
+ reset role;
+end $$;
+select 'PASS: verified local attachment, company scope, canonical metadata, immutable references, audit, preservation and admin role.' as result;
+rollback;

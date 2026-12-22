@@ -1,9 +1,9 @@
 name: Validate crusher campaign tracking
 on:
   push:
-    paths: ['crusher-*.js', 'vendor/jspdf*', 'crusher-campaigns.css', 'index.html', 'tests/crusher-*', '.github/workflows/crusher-check.yml']
+    paths: ['crusher-*.js', 'vendor/jspdf*', 'crusher-campaigns.css', 'index.html', 'database/crusher-commitment-evidence.sql', 'tests/crusher-*', '.github/workflows/crusher-check.yml']
   pull_request:
-    paths: ['crusher-*.js', 'vendor/jspdf*', 'crusher-campaigns.css', 'index.html', 'tests/crusher-*', '.github/workflows/crusher-check.yml']
+    paths: ['crusher-*.js', 'vendor/jspdf*', 'crusher-campaigns.css', 'index.html', 'database/crusher-commitment-evidence.sql', 'tests/crusher-*', '.github/workflows/crusher-check.yml']
 permissions:
   contents: read
 jobs:
@@ -25,4 +25,5 @@ jobs:
           ACR_TEST_DOM="$RUNNER_TEMP/acr-test-dom/node_modules/linkedom" node --test tests/crusher-pdf.test.cjs
           node --test tests/crusher-model.test.cjs
           ACR_TEST_DOM="$RUNNER_TEMP/acr-test-dom/node_modules/linkedom" node --test tests/crusher-ui.test.cjs
+
 

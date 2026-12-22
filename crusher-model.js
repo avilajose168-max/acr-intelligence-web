@@ -1,7 +1,7 @@
 /* ACR Integrity — deterministic campaign calculations. */
 (function(root){'use strict';
 const equipment=[['mk2-lomas1','MK2 Lomas I','Primario'],['mk2-lomas2','MK2 Lomas II','Primario'],['symons','Symons 7 pies','Secundario'],['mp1000-l1','MP1000 Línea 1','Terciario'],['mp1000-l2','MP1000 Línea 2','Terciario']];
-const tasks=[['limit','Validar límite y perfil','Confiabilidad'],['stock','Confirmar disponibilidad de manto','Bodega'],['window','Coordinar ventana de mantenimiento','Planificación']];
+const tasks=[['limit','Validar límite y perfil','Confiabilidad'],['stock','Confirmar disponibilidad de manto','Bodega'],['window','Coordinar ventana de mantenimiento','Planificación'],['protocols','Evidencia de protocolos de asentamiento o metrología','Mantenimiento']];
 const empty=()=>({campaigns:[],readings:[],commitments:[]});
 const fmt=(n,d=1)=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('es-CL',{maximumFractionDigits:d});
 const parts=(date)=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(date)).map(p=>[p.type,p.value]));
@@ -29,4 +29,5 @@ function comparison(s,eq,component,count=6,ids=[]){return s.campaigns.filter(c=>
 
 const api={correctReading,campaignSummary,comparison,equipment,tasks,empty,fmt,local,iso,date,within,total,metrics,status,merge,demo};root.ACRCrusherModel=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
+
 
