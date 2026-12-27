@@ -18,6 +18,8 @@ jobs:
           node-version: '22'
       - run: npm install --prefix "$RUNNER_TEMP/acr-test-dom" --no-audit --no-fund linkedom@0.18.15
       - run: |
+          node --check crusher-graph.js
+          node --test tests/crusher-graph.test.cjs
           node --check crusher-model.js
           node --check crusher-excel.js
           node --check crusher-campaigns.js
@@ -25,6 +27,7 @@ jobs:
           ACR_TEST_DOM="$RUNNER_TEMP/acr-test-dom/node_modules/linkedom" node --test tests/crusher-pdf.test.cjs
           node --test tests/crusher-model.test.cjs
           ACR_TEST_DOM="$RUNNER_TEMP/acr-test-dom/node_modules/linkedom" node --test tests/crusher-ui.test.cjs
+
 
 
 
