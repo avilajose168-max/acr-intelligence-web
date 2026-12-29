@@ -4,3 +4,6 @@
 
 
 #desgaste .cw-evidence-list article{border:1px solid #3e5f73;border-radius:8px;padding:10px;margin:8px 0;max-width:340px;overflow-wrap:anywhere}#desgaste .cw-evidence-list p{font-size:12px;line-height:1.5;color:#b5cbd9;margin:6px 0}#desgaste .cw-evidence-list strong{font-size:12px;color:#e5c479}#desgaste [data-attach-task]{margin:6px 0}
+
+
+#desgaste .cw-campaign-summary{margin-bottom:12px}#desgaste .cw-tonnage-total{border:2px solid #d7b46c;background:linear-gradient(125deg,#173e4c,#102e3d)}#desgaste .cw-tonnage-total strong{font-size:30px}#desgaste .cw-daily-summary{margin-top:20px}#desgaste .cw-daily-summary .cw-head{align-items:center;margin-bottom:10px}#desgaste .cw-daily-summary .field{min-width:180px}#desgaste .cw-daily-summary th,#desgaste .cw-daily-summary td{white-space:nowrap}#desgaste .cw-daily-summary td:last-child{color:#f3d28a;font-weight:600}@media(max-width:750px){#desgaste .cw-campaign-summary{grid-template-columns:1fr}#desgaste .cw-tonnage-total strong{font-size:26px}#desgaste .cw-daily-summary .field{width:100%}}
